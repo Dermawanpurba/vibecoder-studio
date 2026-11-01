@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeCoder Studio: Visual Inspector & Prompt Synthesizer</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"Fira Code"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            vibecyan: '#06b6d4',
+            vibepurple: '#8b5cf6',
+            vibeamber: '#f59e0b',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    /* Custom sleek scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    .glass-header {
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-dark {
+      background: #0d1117;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .card-dark {
+      background: rgba(22, 27, 34, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .input-dark {
+      background: rgba(13, 17, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f1f5f9;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+    }
+
+    /* Range slider custom look */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      height: 4px;
+      border-radius: 9999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(14, 165, 233, 0.6);
+    }
+
+    /* Floating Studio Dock Mode */
+    .studio-dock-floating {
+      position: fixed !important;
+      top: 76px;
+      right: 20px;
+      height: calc(100vh - 96px) !important;
+      border-radius: 20px !important;
+      border: 1px solid rgba(56, 189, 248, 0.35) !important;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 25px rgba(14, 165, 233, 0.15) !important;
+      z-index: 45 !important;
+    }
+  </style>
+</head>
+<body class="bg-[#080b10] text-slate-100 h-screen flex flex-col overflow-hidden font-sans select-none">
+
+  <!-- ================= TOP HEADER NAVIGATION ================= -->
+  <header class="glass-header h-16 shrink-0 px-4 sm:px-6 flex items-center justify-between z-30">
+    <!-- Brand / Title -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">VibeCoder Studio</h1>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-400/20">v2.5 Pro Layout & Fonts</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden xl:block">Visual Inspector, Drag-and-Drop Organizer, Sidebar Mover & AI Prompt Studio</p>
+      </div>
+    </div>
+
+    <!-- Central Actions: Inspect Mode, Drag-Move Mode & Studio Dock Position -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Dual Mode Switcher: Inspect vs Drag & Reorder -->
+      <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-900/95 border border-slate-700/70 shadow-inner">
+        <button id="inspectToggleBtn" onclick="setInteractionMode('inspect')" class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-amber-400 bg-amber-500/15 border border-amber-400/30" title="Klik elemen untuk ganti warna, font, dan teks">
+          <i data-lucide="MousePointerClick" class="w-3.5 h-3.5"></i>
+          <span id="inspectStatusText">Inspect & Edit</span>
+        </button>
+
+        <button id="dragModeToggleBtn" onclick="setInteractionMode('drag')" class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white" title="Tahan & geser elemen/kartu di preview untuk tukar posisi urutan!">
+          <i data-lucide="move" class="w-3.5 h-3.5"></i>
+          <span>Geser & Susun (Drag)</span>
+        </button>
+
+        <button id="previewOnlyBtn" onclick="setInteractionMode('none')" class="flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white" title="Gunakan aplikasi normal tanpa garis inspector">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Normal</span>
+        </button>
+      </div>
+
+      <!-- Studio Inspector Panel Position Switcher (Pindah Panel Kanan/Kiri/Floating) -->
+      <div class="hidden md:flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800" title="Pindahkan Posisi Panel Editor Studio Ini">
+        <span class="text-[10px] text-slate-400 px-1.5 font-medium hidden lg:inline">Panel:</span>
+        <button onclick="setStudioDockPosition('left')" id="dock-left" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Pindahkan Panel Editor ke Kiri">
+          <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+        </button>
+        <button onclick="setStudioDockPosition('right')" id="dock-right" class="p-1.5 rounded-lg text-sky-400 bg-slate-800" title="Pindahkan Panel Editor ke Kanan (Default)">
+          <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+        </button>
+        <button onclick="setStudioDockPosition('bottom')" id="dock-bottom" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Pindahkan Panel Editor ke Bawah">
+          <i data-lucide="panel-bottom" class="w-3.5 h-3.5"></i>
+        </button>
+        <button onclick="setStudioDockPosition('floating')" id="dock-floating" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Mode Jendela Melayang (Bisa Digeser)">
+          <i data-lucide="AppWindow" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Viewport Device Switcher -->
+      <div class="hidden lg:flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+        <button onclick="setViewportWidth('100%')" id="vp-full" class="p-1.5 rounded-lg text-sky-400 bg-slate-800" title="Full Desktop">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+        </button>
+        <button onclick="setViewportWidth('768px')" id="vp-tab" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Tablet View (768px)">
+          <i data-lucide="tablet" class="w-4 h-4"></i>
+        </button>
+        <button onclick="setViewportWidth('390px')" id="vp-mob" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="Mobile View (390px)">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Quick Actions: Upload, Demo, Export & Generate Prompt -->
+    <div class="flex items-center gap-2 sm:gap-2.5">
+      <!-- Upload File -->
+      <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 border border-slate-700 transition">
+        <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span class="hidden sm:inline">Upload HTML</span>
+        <input type="file" id="htmlFileInput" accept=".html,.htm" class="hidden" onchange="handleFileUpload(event)">
+      </label>
+
+      <!-- Reset / Demo Savance -->
+      <button onclick="loadSavanceTemplate()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 border border-slate-700 transition" title="Muat ulang template Savance lengkap">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span class="hidden xl:inline">Reset Demo</span>
+      </button>
+
+      <!-- Generate AI Prompt Trigger (Primary Button) -->
+      <button onclick="openPromptModal()" class="px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-sky-500/20 active:scale-95 transition">
+        <i data-lucide="bot" class="w-4 h-4 text-cyan-200"></i>
+        <span>Buat Prompt AI</span>
+        <span id="headerChangeBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-mono">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN TWO-PANEL WORKSPACE ================= -->
+  <main id="studioWorkspace" class="flex-1 flex flex-row overflow-hidden relative">
+
+    <!-- LEFT SURFACE: PREVIEW CANVAS & IFRAME -->
+    <section id="previewSection" class="flex-1 flex flex-col bg-[#0b0f17] relative border-r border-white/5 overflow-hidden">
+      <!-- Surface Top Info Bar -->
+      <div class="h-9 px-4 bg-[#0d121c] border-b border-white/5 flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="currentDocLabel" class="font-mono text-[11px] text-slate-300">Savance Multi-View Suite (Active)</span>
+          <span id="activeModePill" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30 font-mono text-[10px]">
+            Mode: Inspect & Klik
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="hoverInfoBadge" class="hidden font-mono text-[11px] text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-400/20">
+            Hover: none
+          </span>
+          <span id="viewportLabel" class="font-mono text-[11px] text-slate-400 hidden sm:inline">Viewport: 100%</span>
+        </div>
+      </div>
+
+      <!-- Live Canvas Container -->
+      <div class="flex-1 flex items-center justify-center p-2 sm:p-4 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] overflow-auto">
+        <div id="viewportWrapper" class="w-full h-full rounded-2xl overflow-hidden shadow-2xl border border-white/10 transition-all duration-300 bg-white relative">
+          <iframe id="previewIframe" class="w-full h-full border-none block" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SURFACE: TUNING, LAYOUT & INSPECTOR SIDEBAR -->
+    <aside id="studioInspectorAside" class="w-[390px] lg:w-[440px] shrink-0 bg-[#0d1117] flex flex-col border-l border-white/5 shadow-2xl z-20 transition-all">
+      <!-- Drag Handle Bar (Visible when in Floating Window Mode) -->
+      <div id="floatingDragHeader" class="hidden px-4 py-2 bg-sky-500/20 border-b border-sky-400/30 items-center justify-between cursor-move text-xs font-bold text-sky-300">
+        <span class="flex items-center gap-2"><i data-lucide="grip-horizontal" class="w-4 h-4"></i> Geser Jendela Editor Studio</span>
+        <button onclick="setStudioDockPosition('right')" class="text-[10px] px-2 py-0.5 rounded bg-slate-900/80 text-slate-200 hover:text-white">Sematkan Kanan</button>
+      </div>
+
+      <!-- 4 Tabs Navigation -->
+      <div class="grid grid-cols-4 border-b border-white/10 p-1.5 gap-1 bg-slate-900/60">
+        <button onclick="switchTab('tuner')" id="tabBtn-tuner" class="py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 bg-slate-800 text-sky-400 border border-slate-700/60 shadow-sm transition">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+          <span>Elemen</span>
+        </button>
+        <button onclick="switchTab('layout')" id="tabBtn-layout" class="py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="layout-template" class="w-3.5 h-3.5"></i>
+          <span>Sidebar & Geser</span>
+        </button>
+        <button onclick="switchTab('theme')" id="tabBtn-theme" class="py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+          <span>Font & Warna</span>
+        </button>
+        <button onclick="switchTab('changelog')" id="tabBtn-changelog" class="py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition relative">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>Prompt</span>
+          <span id="tabBadgeCount" class="hidden px-1.5 py-0.2 rounded-full bg-sky-500 text-[10px] font-mono text-white">0</span>
+        </button>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- ================= TAB 1: ELEMENT TUNER ================= -->
+        <div id="tab-tuner" class="space-y-4">
+          <!-- Active Element Card -->
+          <div class="card-dark rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="target" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>Target Elemen Aktif</span>
+              </span>
+              <span id="selectedTagBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-400/20">
+                Belum Memilih
+              </span>
+            </div>
+            <div id="selectedSelectorInfo" class="font-mono text-xs text-slate-300 break-all p-2 rounded-lg bg-slate-950/70 border border-white/5">
+              Klik elemen apa saja di preview kiri untuk mengedit teks, font, warna, atau menggeser posisinya.
+            </div>
+
+            <!-- Quick Reorder / Swap Shortcuts right inside Element Tuner -->
+            <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-white/5">
+              <button onclick="moveSelectedElementOrder('prev')" class="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 flex items-center justify-center gap-1 border border-slate-700 transition">
+                <i data-lucide="arrow-up-left" class="w-3.5 h-3.5"></i>
+                <span>Geser Urutan Maju/Kiri</span>
+              </button>
+              <button onclick="moveSelectedElementOrder('next')" class="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 flex items-center justify-center gap-1 border border-slate-700 transition">
+                <span>Geser Urutan Mundur/Kanan</span>
+                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Direct Text Modification -->
+          <div class="card-dark rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="type" class="w-3.5 h-3.5 text-indigo-400"></i>
+                <span>Edit Tulisan / Teks Langsung</span>
+              </label>
+              <span class="text-[10px] text-slate-400">Real-time update</span>
+            </div>
+            <textarea id="elTextInput" rows="2" placeholder="Pilih elemen yang memiliki teks..." oninput="applyElementTextChange(this.value)" class="w-full text-xs p-2.5 rounded-xl input-dark resize-none"></textarea>
+          </div>
+
+          <!-- Typography Tuning: Rich Curated 35+ Fonts, Weight, Size, Line-Height, Letter Spacing -->
+          <div class="card-dark rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="case-sensitive" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>Koleksi Font Lengkap & Baris</span>
+              </span>
+              <span class="text-[10px] text-emerald-400 font-mono">35+ Auto-Inject Fonts</span>
+            </div>
+
+            <!-- Rich Categorized Font Family Dropdown -->
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Pilih Font Family (Otomatis Ter-install)</label>
+              <select id="elFontFamilySelect" onchange="applyElementFont(this.value)" class="w-full text-xs p-2.5 rounded-xl input-dark cursor-pointer">
+                <option value="">-- Pilih / Ganti Font Elemen --</option>
+                <optgroup label="🔥 Modern Sans & UI Primadona">
+                  <option value="Plus Jakarta Sans">Plus Jakarta Sans (Default Savance)</option>
+                  <option value="Inter">Inter (Clean SaaS UI)</option>
+                  <option value="Outfit">Outfit (Geometric Modern)</option>
+                  <option value="DM Sans">DM Sans (Minimalist Tech)</option>
+                  <option value="Urbanist">Urbanist (Sleek Futuristic)</option>
+                  <option value="Manrope">Manrope (Fintech & Banking)</option>
+                  <option value="Space Grotesk">Space Grotesk (Web3 / Crypto Vibe)</option>
+                  <option value="Sora">Sora (Sharp Crisp UI)</option>
+                  <option value="Bricolage Grotesque">Bricolage Grotesque (Expressive)</option>
+                  <option value="Figtree">Figtree (Friendly Geometric)</option>
+                  <option value="Rubik">Rubik (Rounded Smooth)</option>
+                  <option value="Poppins">Poppins (Bold Geometric)</option>
+                  <option value="Montserrat">Montserrat (Classic Wide Sans)</option>
+                  <option value="Nunito">Nunito (Soft & Warm)</option>
+                  <option value="Quicksand">Quicksand (Rounded Playful)</option>
+                  <option value="Work Sans">Work Sans (Editorial UI)</option>
+                  <option value="Epilogue">Epilogue (Neo-Grotesque)</option>
+                </optgroup>
+                <optgroup label="💎 Luxury, Aesthetic & Editorial Serif">
+                  <option value="Playfair Display">Playfair Display (Luxury Magazine)</option>
+                  <option value="Instrument Serif">Instrument Serif (High-Fashion Vibe)</option>
+                  <option value="Fraunces">Fraunces (Warm Soft Serif)</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond (Classic Royal)</option>
+                  <option value="Bodoni Moda">Bodoni Moda (Vogue Style)</option>
+                  <option value="Cinzel">Cinzel (Cinematic Roman)</option>
+                  <option value="Lora">Lora (Contemporary Story)</option>
+                  <option value="Merriweather">Merriweather (Readable Serif)</option>
+                </optgroup>
+                <optgroup label="⚡ Tech, Coding, Gaming & Display">
+                  <option value="JetBrains Mono">JetBrains Mono (Developer Code)</option>
+                  <option value="Fira Code">Fira Code (Terminal Tech)</option>
+                  <option value="Space Mono">Space Mono (Retro Sci-Fi)</option>
+                  <option value="Syne">Syne (Arthouse Bold Display)</option>
+                  <option value="Orbitron">Orbitron (Cyberpunk Sci-Fi)</option>
+                  <option value="Chakra Petch">Chakra Petch (Mecha Gaming)</option>
+                  <option value="Righteous">Righteous (Neon Futuristic)</option>
+                  <option value="Bebas Neue">Bebas Neue (Tall Poster Headline)</option>
+                  <option value="Anton">Anton (Heavy Impact Headline)</option>
+                  <option value="Oswald">Oswald (Condensed Dynamic)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <!-- Font Weight & Text Align -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Ketebalan (Weight)</label>
+                <select id="elFontWeightSelect" onchange="applyElementStyle('fontWeight', this.value)" class="w-full text-xs p-2 rounded-xl input-dark cursor-pointer">
+                  <option value="300">300 - Light</option>
+                  <option value="400">400 - Regular</option>
+                  <option value="500">500 - Medium</option>
+                  <option value="600">600 - SemiBold</option>
+                  <option value="700" selected>700 - Bold</option>
+                  <option value="800">800 - ExtraBold</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Perataan Teks</label>
+                <div class="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-white/10">
+                  <button onclick="applyElementStyle('textAlign', 'left')" class="p-1 rounded hover:bg-slate-800 text-slate-300 flex justify-center"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="applyElementStyle('textAlign', 'center')" class="p-1 rounded hover:bg-slate-800 text-slate-300 flex justify-center"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="applyElementStyle('textAlign', 'right')" class="p-1 rounded hover:bg-slate-800 text-slate-300 flex justify-center"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Font Size Slider -->
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Ukuran Huruf (Font Size)</span>
+                <span id="elFontSizeVal" class="font-mono text-sky-400">--</span>
+              </div>
+              <input type="range" id="elFontSizeSlider" min="9" max="72" value="16" oninput="applyElementStyle('fontSize', this.value + 'px', 'elFontSizeVal')" class="w-full">
+            </div>
+
+            <!-- Line Height Slider (Atur Jarak Baris) -->
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Jarak Antar Baris (Line Height)</span>
+                <span id="elLineHeightVal" class="font-mono text-sky-400">--</span>
+              </div>
+              <input type="range" id="elLineHeightSlider" min="0.8" max="2.6" step="0.05" value="1.5" oninput="applyElementStyle('lineHeight', this.value, 'elLineHeightVal')" class="w-full">
+            </div>
+
+            <!-- Letter Spacing -->
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Jarak Antar Huruf (Letter Spacing)</span>
+                <span id="elLetterSpacingVal" class="font-mono text-sky-400">--</span>
+              </div>
+              <input type="range" id="elLetterSpacingSlider" min="-2" max="8" step="0.2" value="0" oninput="applyElementStyle('letterSpacing', this.value + 'px', 'elLetterSpacingVal')" class="w-full">
+            </div>
+          </div>
+
+          <!-- Color Tuning: Text, Background, Border -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="paint-bucket" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Warna Teks, Kartu & Gradasi</span>
+            </span>
+
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Text Color -->
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Warna Teks</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="elTextColorPicker" oninput="applyElementColor('color', this.value)" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent">
+                  <input type="text" id="elTextColorText" onchange="applyElementColor('color', this.value)" placeholder="#ffffff" class="w-full text-xs p-1.5 rounded-lg input-dark font-mono">
+                </div>
+              </div>
+
+              <!-- BG Color -->
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Warna Background</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="elBgColorPicker" oninput="applyElementColor('backgroundColor', this.value)" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent">
+                  <input type="text" id="elBgColorText" onchange="applyElementColor('backgroundColor', this.value)" placeholder="#000000" class="w-full text-xs p-1.5 rounded-lg input-dark font-mono">
+                </div>
+              </div>
+            </div>
+
+            <!-- Instant Gradient Presets for Selected Card -->
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1.5">Preset Gradasi Kartu Instan (1-Klik):</label>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button onclick="applyElementGradient('linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%)')" class="h-6 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 border border-white/20" title="Ocean Indigo"></button>
+                <button onclick="applyElementGradient('linear-gradient(135deg, #10b981 0%, #047857 100%)')" class="h-6 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 border border-white/20" title="Emerald Royal"></button>
+                <button onclick="applyElementGradient('linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)')" class="h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 border border-white/20" title="Sunset Gold"></button>
+                <button onclick="applyElementGradient('linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)')" class="h-6 rounded-lg bg-gradient-to-br from-pink-500 to-violet-600 border border-white/20" title="Cyber Magenta"></button>
+                <button onclick="applyElementGradient('linear-gradient(135deg, #1e293b 0%, #0f172a 100%)')" class="h-6 rounded-lg bg-gradient-to-br from-slate-800 to-slate-950 border border-white/20" title="Dark Obsidian"></button>
+              </div>
+            </div>
+
+            <!-- Border Color & Radius -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Border Color</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="elBorderColorPicker" oninput="applyElementColor('borderColor', this.value)" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent">
+                  <input type="text" id="elBorderColorText" onchange="applyElementColor('borderColor', this.value)" placeholder="rgba" class="w-full text-xs p-1.5 rounded-lg input-dark font-mono">
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Lengkungan (Radius)</span>
+                  <span id="elRadiusVal" class="font-mono text-sky-400">--</span>
+                </div>
+                <input type="range" id="elRadiusSlider" min="0" max="48" value="0" oninput="applyElementStyle('borderRadius', this.value + 'px', 'elRadiusVal')" class="w-full mt-2">
+              </div>
+            </div>
+          </div>
+
+          <!-- Spacing Controls: Padding & Margin -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="box" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Spasi Ruang (Padding & Margin)</span>
+            </span>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Padding Dalam</span>
+                <span id="elPaddingVal" class="font-mono text-sky-400">--</span>
+              </div>
+              <input type="range" id="elPaddingSlider" min="0" max="64" value="0" oninput="applyElementStyle('padding', this.value + 'px', 'elPaddingVal')" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Margin Luar</span>
+                <span id="elMarginVal" class="font-mono text-sky-400">--</span>
+              </div>
+              <input type="range" id="elMarginSlider" min="0" max="64" value="0" oninput="applyElementStyle('margin', this.value + 'px', 'elMarginVal')" class="w-full">
+            </div>
+          </div>
+
+          <!-- Quick DOM Action Buttons -->
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="duplicateSelectedElement()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 flex items-center justify-center gap-1 border border-slate-700 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span>Duplikat</span>
+            </button>
+            <button onclick="hideSelectedElement()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 flex items-center justify-center gap-1 border border-slate-700 transition">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+              <span>Sembunyikan</span>
+            </button>
+            <button onclick="deleteSelectedElement()" class="flex-1 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-300 flex items-center justify-center gap-1 border border-rose-500/30 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= TAB 2: SIDEBAR MOVER & GESER POSISI LAYOUT ================= -->
+        <div id="tab-layout" class="space-y-4 hidden">
+          <!-- 1. Pengaturan Pindah Posisi Sidebar Aplikasi Web -->
+          <div class="card-dark rounded-2xl p-4 space-y-3 border border-sky-500/20">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="panel-left-close" class="w-4 h-4 text-sky-400"></i>
+                <span>Pindah Posisi Sidebar Webapp</span>
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-semibold">1-Click Layout</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Bosan sidebar hanya di kiri? Pindahkan posisi menu navigasi / sidebar utama aplikasi web Anda ke kanan, atas (navbar), bawah (dock), atau melayang:
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="setTargetAppSidebarLayout('left')" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 flex items-center gap-2.5 text-left transition group">
+                <i data-lucide="panel-left" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-bold text-white">Sidebar Kiri</div>
+                  <div class="text-[10px] text-slate-400">Standar Vertikal</div>
+                </div>
+              </button>
+
+              <button onclick="setTargetAppSidebarLayout('right')" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 flex items-center gap-2.5 text-left transition group">
+                <i data-lucide="panel-right" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-bold text-white">Sidebar Kanan</div>
+                  <div class="text-[10px] text-slate-400">Reverse Layout</div>
+                </div>
+              </button>
+
+              <button onclick="setTargetAppSidebarLayout('top')" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 flex items-center gap-2.5 text-left transition group">
+                <i data-lucide="panel-top" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-bold text-white">Navbar Atas</div>
+                  <div class="text-[10px] text-slate-400">Menu Horizontal</div>
+                </div>
+              </button>
+
+              <button onclick="setTargetAppSidebarLayout('bottom')" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 flex items-center gap-2.5 text-left transition group">
+                <i data-lucide="panel-bottom" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-bold text-white">Dock Bawah</div>
+                  <div class="text-[10px] text-slate-400">Gaya macOS / App</div>
+                </div>
+              </button>
+
+              <button onclick="setTargetAppSidebarLayout('floating')" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 flex items-center gap-2.5 text-left transition col-span-2">
+                <i data-lucide="columns" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-bold text-white">Floating Glass Capsule Sidebar</div>
+                  <div class="text-[10px] text-slate-400">Sidebar terpisah dengan sudut membulat & margin elegan</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Sidebar Width Slider -->
+            <div class="pt-2 border-t border-white/5">
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Lebar Sidebar (Saat Kiri/Kanan)</span>
+                <span id="sidebarWidthVal" class="font-mono text-sky-400">238px</span>
+              </div>
+              <input type="range" min="170" max="360" value="238" oninput="adjustTargetSidebarWidth(this.value)" class="w-full">
+            </div>
+          </div>
+
+          <!-- 2. Mode Drag & Drop + Geser Posisi Elemen (Free Move & Reorder) -->
+          <div class="card-dark rounded-2xl p-4 space-y-3 border border-amber-500/20">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="move" class="w-4 h-4 text-amber-400"></i>
+                <span>Geser-Geser Posisi & Urutan</span>
+              </span>
+              <button onclick="setInteractionMode('drag')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-[10px] font-bold">
+                Aktifkan Drag Mode
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Anda bisa menukar urutan kartu/komponen atau menggeser posisinya secara bebas (X/Y) agar pas:
+            </p>
+
+            <!-- Swap Order Up/Down/Left/Right -->
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="moveSelectedElementOrder('prev')" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+                <i data-lucide="chevron-left" class="w-4 h-4 text-amber-400"></i>
+                <span>Urutan Maju / Kiri</span>
+              </button>
+              <button onclick="moveSelectedElementOrder('next')" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+                <span>Urutan Mundur / Kanan</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-amber-400"></i>
+              </button>
+            </div>
+
+            <!-- Free Offset X / Y Sliders & Directional Nudge -->
+            <div class="space-y-2.5 pt-2 border-t border-white/5">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Geser Horizontal (Posisi X)</span>
+                  <span id="elOffsetXVal" class="font-mono text-amber-400">0px</span>
+                </div>
+                <input type="range" id="elOffsetXSlider" min="-200" max="200" value="0" oninput="applyElementTranslate()" class="w-full">
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Geser Vertikal (Posisi Y)</span>
+                  <span id="elOffsetYVal" class="font-mono text-amber-400">0px</span>
+                </div>
+                <input type="range" id="elOffsetYSlider" min="-200" max="200" value="0" oninput="applyElementTranslate()" class="w-full">
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1">
+                  <button onclick="nudgeElement(-10, 0)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs" title="Geser Kiri 10px"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="nudgeElement(0, -10)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs" title="Geser Atas 10px"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="nudgeElement(0, 10)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs" title="Geser Bawah 10px"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="nudgeElement(10, 0)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs" title="Geser Kanan 10px"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <button onclick="resetElementTranslate()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">
+                  Reset Geseran
+                </button>
+              </div>
+            </div>
+
+            <!-- Grid Column Span Adjuster -->
+            <div class="pt-2 border-t border-white/5">
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Lebar Kolom Grid (Tailwind Col-Span)</span>
+                <span id="elColSpanVal" class="font-mono text-sky-400">Auto</span>
+              </div>
+              <input type="range" id="elColSpanSlider" min="1" max="12" value="4" oninput="applyElementColSpan(this.value)" class="w-full">
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 3: GLOBAL THEME, FONT & PALETTE DETECTOR ================= -->
+        <div id="tab-theme" class="space-y-4 hidden">
+          <!-- Global Document Font Selector (35+ Fonts) -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="whole-word" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>Ganti Font Global Seluruh Web</span>
+              </span>
+              <span class="text-[10px] text-emerald-400 font-semibold">Auto Google Fonts</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Terapkan font secara serentak ke seluruh halaman web dengan 1 klik:</p>
+
+            <select onchange="if(this.value) applyGlobalFontFamily(this.value)" class="w-full text-xs p-2.5 rounded-xl input-dark cursor-pointer">
+              <option value="">-- Pilih dari 35+ Google Fonts Global --</option>
+              <optgroup label="Modern Sans & UI">
+                <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                <option value="Inter">Inter</option>
+                <option value="Outfit">Outfit</option>
+                <option value="DM Sans">DM Sans</option>
+                <option value="Urbanist">Urbanist</option>
+                <option value="Manrope">Manrope</option>
+                <option value="Space Grotesk">Space Grotesk</option>
+                <option value="Sora">Sora</option>
+                <option value="Bricolage Grotesque">Bricolage Grotesque</option>
+                <option value="Poppins">Poppins</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Rubik">Rubik</option>
+                <option value="Figtree">Figtree</option>
+                <option value="Nunito">Nunito</option>
+                <option value="Quicksand">Quicksand</option>
+              </optgroup>
+              <optgroup label="Luxury & Editorial Serif">
+                <option value="Playfair Display">Playfair Display</option>
+                <option value="Instrument Serif">Instrument Serif</option>
+                <option value="Fraunces">Fraunces</option>
+                <option value="Cormorant Garamond">Cormorant Garamond</option>
+                <option value="Cinzel">Cinzel</option>
+                <option value="Lora">Lora</option>
+              </optgroup>
+              <optgroup label="Tech, Coding & Display">
+                <option value="JetBrains Mono">JetBrains Mono</option>
+                <option value="Fira Code">Fira Code</option>
+                <option value="Syne">Syne</option>
+                <option value="Orbitron">Orbitron</option>
+                <option value="Chakra Petch">Chakra Petch</option>
+                <option value="Righteous">Righteous</option>
+              </optgroup>
+            </select>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="applyGlobalFontFamily('Plus Jakarta Sans')" class="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-left">
+                <span class="font-bold block text-white text-[11px]">Plus Jakarta</span>
+                <span class="text-[9px] text-slate-400">Modern Financial</span>
+              </button>
+              <button onclick="applyGlobalFontFamily('Outfit')" class="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-left">
+                <span class="font-bold block text-white text-[11px]">Outfit</span>
+                <span class="text-[9px] text-slate-400">Geometric Premium</span>
+              </button>
+              <button onclick="applyGlobalFontFamily('Bricolage Grotesque')" class="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-left">
+                <span class="font-bold block text-white text-[11px]">Bricolage</span>
+                <span class="text-[9px] text-slate-400">Startup Vibe</span>
+              </button>
+              <button onclick="applyGlobalFontFamily('Space Grotesk')" class="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-left">
+                <span class="font-bold block text-white text-[11px]">Space Grotesk</span>
+                <span class="text-[9px] text-slate-400">Futuristic Tech</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Detected CSS Variables from Document -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="variable" class="w-3.5 h-3.5 text-purple-400"></i>
+                <span>Detected CSS Root Variables</span>
+              </span>
+              <button onclick="detectDocumentPalettes()" class="text-[10px] text-sky-400 hover:underline">Re-scan</button>
+            </div>
+            <div id="detectedCssVarsList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <!-- Rendered automatically -->
+            </div>
+          </div>
+
+          <!-- Global Color Bulk Replace Studio -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="replace" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Global Palette Bulk Replacer</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Pilih warna yang ada di web saat ini, lalu gantikan secara instan ke warna baru.</p>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Target Color (Cari)</label>
+                <input type="text" id="bulkFromColor" placeholder="#f59e0b" class="w-full p-2 rounded-xl input-dark font-mono text-xs">
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">New Color (Ganti ke)</label>
+                <input type="text" id="bulkToColor" placeholder="#06b6d4" class="w-full p-2 rounded-xl input-dark font-mono text-xs">
+              </div>
+            </div>
+
+            <!-- Quick Swatch Presets -->
+            <div>
+              <span class="block text-[10px] text-slate-400 mb-1.5">Quick Target Presets:</span>
+              <div class="flex flex-wrap gap-1.5" id="detectedSwatchesRow">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Quick Replacement Themes -->
+            <div>
+              <span class="block text-[10px] text-slate-400 mb-1.5">Preset Theme Palettes:</span>
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <button onclick="applyPresetTheme('emerald')" class="py-1.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">
+                  Emerald Neo
+                </button>
+                <button onclick="applyPresetTheme('cyan')" class="py-1.5 px-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-semibold">
+                  Cyber Cyan
+                </button>
+                <button onclick="applyPresetTheme('purple')" class="py-1.5 px-2 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-[11px] font-semibold">
+                  Neon Violet
+                </button>
+              </div>
+            </div>
+
+            <button onclick="executeBulkColorReplace()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 transition">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Ganti Warna di Seluruh Dokumen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= TAB 3: CHANGE TRACKER & PROMPT GENERATOR ================= -->
+        <div id="tab-changelog" class="space-y-4 hidden">
+          <!-- Modification Log List -->
+          <div class="card-dark rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-200">Session Change Log</span>
+                <span id="logCounterBadge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-mono">0 editan</span>
+              </div>
+              <button onclick="clearAllModifications()" class="text-[10px] text-rose-400 hover:underline">Clear All</button>
+            </div>
+
+            <div id="changesListContainer" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div class="p-3 rounded-xl bg-slate-900/60 border border-white/5 text-center text-xs text-slate-400">
+                Belum ada modifikasi yang direkam. Ubah warna, teks, atau ukuran font untuk memulai.
+              </div>
+            </div>
+          </div>
+
+          <!-- Fast Actions -->
+          <div class="space-y-2">
+            <button onclick="openPromptModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 transition">
+              <i data-lucide="sparkles" class="w-4 h-4 text-cyan-200"></i>
+              <span>Generate Structured AI Prompt</span>
+            </button>
+
+            <button onclick="downloadEditedHtml()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 border border-slate-700 transition">
+              <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+              <span>Download Edited index.html</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= MODAL: AI PROMPT SYNTHESIZER ================= -->
+  <div id="promptModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+    <div class="card-dark max-w-2xl w-full rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/10 flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center">
+            <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Synthesized AI Prompt for VibeCoders</h3>
+            <p class="text-[11px] text-slate-400">Copy prompt ini dan kirimkan ke AI untuk menerapkan semua editan Anda</p>
+          </div>
+        </div>
+        <button onclick="closePromptModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Prompt Output Body -->
+      <div class="my-4 flex-1 flex flex-col gap-2 overflow-hidden">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Target File: <strong class="text-sky-400">index.html</strong></span>
+          <span id="promptChangeCount" class="font-mono text-[11px] text-amber-400">0 Perubahan</span>
+        </div>
+        <textarea id="synthesizedPromptArea" readonly class="w-full flex-1 p-3.5 rounded-2xl bg-slate-950 font-mono text-xs text-emerald-300 border border-white/10 resize-none leading-relaxed focus:outline-none"></textarea>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pt-2 flex items-center justify-between gap-3">
+        <span class="text-[11px] text-slate-400 hidden sm:inline">Format prompt disesuaikan dengan instruksi kode LLM</span>
+        <div class="flex items-center gap-2">
+          <button onclick="closePromptModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+            Tutup
+          </button>
+          <button onclick="copyPromptToClipboard()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg shadow-sky-500/20 active:scale-95 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copyPromptBtnLabel">Copy Prompt ke Clipboard</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMBEDDED DEFAULT SAVANCE TEMPLATE FOR INSTANT PLAYGROUND -->
+  <script id="defaultSavanceSource" type="text/plain"><!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Savance - Multi-View Financial Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <script src="https://unpkg.com/lucide@latest"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"><\/script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  <\/script>
+  <style>
+    :root {
+      --bg-outer-1: #5a4638;
+      --bg-outer-2: #8c6240;
+      --bg-outer-3: #1c1924;
+      --shell-bg: #16141c;
+      --shell-border: rgba(255, 255, 255, 0.14);
+      --sidebar-bg-1: #0d0c11;
+      --panel-bg: rgba(29, 26, 36, 0.78);
+      --text-primary: #f5f3f7;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --chip-bg: rgba(255, 255, 255, 0.09);
+      --chip-border: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #1c1924 0%, #2e221d 50%, #0d0c11 100%);
+      color: #f5f3f7;
+      overflow-x: hidden;
+    }
+    .savance-frame {
+      background: var(--shell-bg);
+      border: 1.5px solid var(--shell-border);
+      backdrop-filter: blur(24px);
+    }
+    .kpi-card-1 {
+      background: linear-gradient(135deg, #a6997a 0%, #7d796c 55%, #5b5954 100%);
+    }
+    .kpi-card-2 {
+      background: linear-gradient(135deg, #4f94d4 0%, #4c62b8 55%, #463a7c 100%);
+    }
+    .kpi-card-3 {
+      background: linear-gradient(135deg, #c2649a 0%, #d4658b 50%, #c85a68 100%);
+    }
+    .kpi-card-4 {
+      background: linear-gradient(135deg, #f7ba79 0%, #f19f58 55%, #df7a3e 100%);
+    }
+    .glass-panel {
+      background: rgba(29, 26, 36, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+    }
+    .bar-gold {
+      background: linear-gradient(180deg, #fbd38d 0%, #eb984e 55%, rgba(120, 72, 42, 0.25) 100%);
+    }
+  </style>
+</head>
+<body class="p-4 sm:p-6 flex flex-col items-center justify-center min-h-screen">
+  <div id="appShell" class="savance-frame w-full max-w-[1300px] rounded-[28px] overflow-hidden flex flex-col lg:flex-row min-h-[750px] shadow-2xl">
+    <aside class="w-full lg:w-[220px] bg-[#0d0c11] p-5 flex flex-col justify-between border-r border-white/10">
+      <div>
+        <div class="flex items-center gap-3 mb-8 px-2">
+          <div class="w-8 h-8 rounded-full bg-amber-400 flex items-center justify-center font-bold text-slate-900">S</div>
+          <div>
+            <span class="text-base font-bold text-white block leading-none">Savance</span>
+            <span class="text-[10px] text-amber-300 font-medium">Multi-View Suite</span>
+          </div>
+        </div>
+        <nav class="space-y-2">
+          <button class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full font-semibold text-xs bg-amber-400 text-slate-950">
+            <span>Savings</span>
+          </button>
+          <button class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full font-medium text-xs text-gray-300 hover:bg-white/5">
+            <span>Income</span>
+          </button>
+          <button class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full font-medium text-xs text-gray-300 hover:bg-white/5">
+            <span>Dashboard</span>
+          </button>
+          <button class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full font-medium text-xs text-gray-300 hover:bg-white/5">
+            <span>Cavange</span>
+          </button>
+          <button class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full font-medium text-xs text-gray-300 hover:bg-white/5">
+            <span>Preetons</span>
+          </button>
+        </nav>
+      </div>
+      <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs">
+        <span class="text-gray-400 text-[11px] block">Total Pool Sync</span>
+        <span class="text-base font-extrabold text-amber-300">$3,405,500</span>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 flex flex-col gap-6 overflow-y-auto">
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Savings Dashboard</h1>
+          <p class="text-xs text-gray-400">Ikhtisar portofolio tabungan tim secara real-time</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button class="px-4 py-2 rounded-full bg-[#f5e1bf] text-[#2a2118] font-bold text-xs shadow">Incann Taving</button>
+          <button class="px-4 py-2 rounded-full bg-white/10 border border-white/15 text-xs text-white">+ Aurmated Team Savings</button>
+        </div>
+      </header>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="kpi-card-1 rounded-[22px] p-5 text-white shadow-lg">
+          <div class="text-xs font-semibold opacity-90 mb-2">Finnnal Core</div>
+          <div class="text-2xl font-extrabold tracking-tight mb-1">$2,000,000</div>
+          <div class="text-[11px] opacity-85">$7.8 Appn Dunith • 2.72%</div>
+        </div>
+
+        <div class="kpi-card-2 rounded-[22px] p-5 text-white shadow-lg">
+          <div class="text-xs font-semibold opacity-90 mb-2">Pleart Reserve</div>
+          <div class="text-2xl font-extrabold tracking-tight mb-1">$150,000</div>
+          <div class="text-[11px] opacity-85">Dantay Hppila • 12.4%</div>
+        </div>
+
+        <div class="kpi-card-3 rounded-[22px] p-5 text-white shadow-lg">
+          <div class="text-xs font-semibold opacity-90 mb-2">Team X & Vieave</div>
+          <div class="text-2xl font-extrabold tracking-tight mb-1">$1,000,000</div>
+          <div class="text-[11px] opacity-85">$22, Drfy Davch • 6%</div>
+        </div>
+
+        <div class="kpi-card-4 rounded-[22px] p-5 text-white shadow-lg">
+          <div class="text-xs font-semibold opacity-90 mb-2">Savings Pool Imalle</div>
+          <div class="text-2xl font-extrabold tracking-tight mb-1">$500,000</div>
+          <div class="text-[11px] opacity-85">Pan anally • 11.1%</div>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+        <div class="lg:col-span-7 glass-panel rounded-[24px] p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Tutann life day</h3>
+              <span class="text-xs text-gray-400">Aktivitas pembagian dividen tabungan tim</span>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold">$1,00 xost</span>
+          </div>
+          <div class="h-40 flex items-end justify-between gap-2 pt-6">
+            <div class="flex-1 rounded-t-md bar-gold h-[40%]"></div>
+            <div class="flex-1 rounded-t-md bg-slate-700 h-[70%]"></div>
+            <div class="flex-1 rounded-t-md bar-gold h-[85%]"></div>
+            <div class="flex-1 rounded-t-md bg-slate-700 h-[50%]"></div>
+            <div class="flex-1 rounded-t-md bar-gold h-[95%]"></div>
+            <div class="flex-1 rounded-t-md bg-slate-700 h-[60%]"></div>
+            <div class="flex-1 rounded-t-md bar-gold h-[80%]"></div>
+            <div class="flex-1 rounded-t-md bg-slate-700 h-[45%]"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-panel rounded-[24px] p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold text-white">Eanculations</h3>
+            <span class="text-xs text-amber-400 font-bold">450.0%</span>
+          </div>
+          <p class="text-xs text-gray-400 mb-4">Metrik otomatisasi pembakaran dan penguncian saldo</p>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+              <span>Anvinase Auto-burn</span>
+              <span class="font-bold text-emerald-400">45%</span>
+            </div>
+            <div class="flex justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+              <span>Autunated Buffer</span>
+              <span class="font-bold text-rose-400">1.0%</span>
+            </div>
+            <div class="flex justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+              <span>Diasraned Cap</span>
+              <span class="font-bold text-sky-400">4.0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html></script>
+
+  <!-- ================= LOGIC & STUDIO CONTROLLER SCRIPT ================= -->
+  <script>
+    // State Studio
+    let currentRawHtml = '';
+    let interactionMode = 'inspect'; // 'inspect' | 'drag' | 'none'
+    let isInspectMode = true;
+    let selectedElement = null;
+    let selectedSelector = '';
+    let draggedIframeEl = null;
+    let sessionChanges = []; // Array of { type, selector, description, from, to, timestamp }
+    let detectedVariables = [];
+    let detectedHexColors = new Set();
+
+    // DOM References
+    const iframe = document.getElementById('previewIframe');
+
+    // 1. Inisialisasi awal saat halaman termuat
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadSavanceTemplate();
+      initFloatingStudioDrag();
+    });
+
+    // Memuat Template Default Savance
+    function loadSavanceTemplate() {
+      const source = document.getElementById('defaultSavanceSource').textContent;
+      loadHtmlContentIntoIframe(source, 'Savance Multi-View Suite (Active)');
+    }
+
+    // Handle Upload index.html pengguna
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result;
+        loadHtmlContentIntoIframe(content, file.name);
+        Swal.fire({
+          icon: 'success',
+          title: 'File Berhasil Dimuat!',
+          text: `${file.name} siap di-inspect dan diedit.`,
+          timer: 1600,
+          showConfirmButton: false,
+          background: '#0d1117',
+          color: '#f1f5f9'
+        });
+      };
+      reader.readAsText(file);
+    }
+
+    // Memuat HTML string ke dalam iframe & menginjeksi script inspector
+    function loadHtmlContentIntoIframe(htmlString, docTitle = 'Custom Document') {
+      currentRawHtml = htmlString;
+      document.getElementById('currentDocLabel').textContent = docTitle;
+      
+      // Bersihkan state inspeksi
+      selectedElement = null;
+      updateSelectedElementUI(null, '');
+
+      // Load ke iframe srcdoc
+      iframe.srcdoc = htmlString;
+
+      // Tunggu iframe selesai load lalu pasang listener inspeksi
+      iframe.onload = () => {
+        injectInspectorScripts();
+        detectDocumentPalettes();
+      };
+    }
+
+    // Inject CSS & Event Listeners ke dalam Iframe untuk mode Live Inspect & Drag-and-Drop
+    function injectInspectorScripts() {
+      try {
+        const idoc = iframe.contentDocument || iframe.contentWindow.document;
+        if (!idoc) return;
+
+        const existingStyle = idoc.getElementById('vibecoder-inspector-styles');
+        if (existingStyle) existingStyle.remove();
+
+        // Tambah style outline inspector & drag-drop ke dalam iframe
+        const style = idoc.createElement('style');
+        style.id = 'vibecoder-inspector-styles';
+        style.textContent = `
+          .vibecoder-hovered {
+            outline: 2px dashed #06b6d4 !important;
+            outline-offset: -2px !important;
+            cursor: pointer !important;
+          }
+          .vibecoder-selected {
+            outline: 2.5px solid #f59e0b !important;
+            outline-offset: -1px !important;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.45) !important;
+          }
+          .vibecoder-drag-candidate {
+            outline: 2px dashed #a855f7 !important;
+            cursor: grab !important;
+          }
+          .vibecoder-dragging {
+            opacity: 0.45 !important;
+            transform: scale(0.97) !important;
+          }
+          .vibecoder-drop-target {
+            outline: 3px solid #10b981 !important;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.5) !important;
+          }
+        `;
+        idoc.head.appendChild(style);
+
+        // Hover & Click Listeners
+        idoc.addEventListener('mouseover', (e) => {
+          if (interactionMode === 'none') return;
+          const target = e.target;
+          if (target === idoc.body || target === idoc.documentElement) return;
+
+          idoc.querySelectorAll('.vibecoder-hovered, .vibecoder-drag-candidate').forEach(el => {
+            el.classList.remove('vibecoder-hovered', 'vibecoder-drag-candidate');
+          });
+
+          if (interactionMode === 'drag') {
+            const draggableBlock = findDraggableContainer(target, idoc);
+            if (draggableBlock) {
+              draggableBlock.classList.add('vibecoder-drag-candidate');
+              draggableBlock.setAttribute('draggable', 'true');
+            }
+          } else {
+            target.classList.add('vibecoder-hovered');
+          }
+
+          // Tampilkan hover info di bar atas
+          const tag = target.tagName.toLowerCase();
+          const comp = iframe.contentWindow.getComputedStyle(target);
+          const badge = document.getElementById('hoverInfoBadge');
+          badge.classList.remove('hidden');
+          badge.textContent = `<${tag}> • Font: ${comp.fontFamily.split(',')[0].replace(/['"]/g, '')} • ${comp.fontSize}`;
+        });
+
+        idoc.addEventListener('mouseout', (e) => {
+          if (e.target && e.target.classList) {
+            e.target.classList.remove('vibecoder-hovered', 'vibecoder-drag-candidate');
+          }
+        });
+
+        idoc.addEventListener('click', (e) => {
+          if (interactionMode === 'none') return;
+          e.preventDefault();
+          e.stopPropagation();
+
+          const target = e.target;
+          if (target === idoc.body || target === idoc.documentElement) return;
+
+          selectIframeElement(target);
+        }, true);
+
+        // Drag & Drop Reordering Listeners inside Iframe
+        idoc.addEventListener('dragstart', (e) => {
+          if (interactionMode !== 'drag') return;
+          const block = findDraggableContainer(e.target, idoc);
+          if (!block) return;
+          draggedIframeEl = block;
+          block.classList.add('vibecoder-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        idoc.addEventListener('dragover', (e) => {
+          if (interactionMode !== 'drag' || !draggedIframeEl) return;
+          e.preventDefault();
+          const overBlock = findDraggableContainer(e.target, idoc);
+          idoc.querySelectorAll('.vibecoder-drop-target').forEach(el => el.classList.remove('vibecoder-drop-target'));
+          if (overBlock && overBlock !== draggedIframeEl && overBlock.parentNode === draggedIframeEl.parentNode) {
+            overBlock.classList.add('vibecoder-drop-target');
+          }
+        });
+
+        idoc.addEventListener('drop', (e) => {
+          if (interactionMode !== 'drag' || !draggedIframeEl) return;
+          e.preventDefault();
+          const dropTarget = findDraggableContainer(e.target, idoc);
+          idoc.querySelectorAll('.vibecoder-drop-target, .vibecoder-dragging').forEach(el => {
+            el.classList.remove('vibecoder-drop-target', 'vibecoder-dragging');
+          });
+
+          if (dropTarget && dropTarget !== draggedIframeEl && dropTarget.parentNode === draggedIframeEl.parentNode) {
+            const parent = dropTarget.parentNode;
+            const children = Array.from(parent.children);
+            const fromIdx = children.indexOf(draggedIframeEl);
+            const toIdx = children.indexOf(dropTarget);
+
+            if (fromIdx < toIdx) {
+              parent.insertBefore(draggedIframeEl, dropTarget.nextSibling);
+            } else {
+              parent.insertBefore(draggedIframeEl, dropTarget);
+            }
+
+            const dragSel = getUniqueSelector(draggedIframeEl);
+            const dropSel = getUniqueSelector(dropTarget);
+            selectIframeElement(draggedIframeEl);
+
+            recordChange({
+              type: 'Drag & Swap Posisi',
+              selector: dragSel,
+              description: `Geser dan tukar posisi urutan '${dragSel}' ke posisi '${dropSel}'`,
+              from: `Urutan #${fromIdx + 1}`,
+              to: `Urutan #${toIdx + 1}`
+            });
+          }
+          draggedIframeEl = null;
+        });
+
+        idoc.addEventListener('dragend', () => {
+          idoc.querySelectorAll('.vibecoder-drop-target, .vibecoder-dragging').forEach(el => {
+            el.classList.remove('vibecoder-drop-target', 'vibecoder-dragging');
+          });
+          draggedIframeEl = null;
+        });
+
+      } catch (err) {
+        console.warn('Iframe script injection restricted:', err);
+      }
+    }
+
+    // Menemukan container atau kartu terdekat yang ideal untuk di-drag & swap
+    function findDraggableContainer(el, idoc) {
+      if (!el || el === idoc.body || el === idoc.documentElement) return null;
+      let curr = el;
+      while (curr && curr.parentNode && curr.parentNode !== idoc.body) {
+        const parent = curr.parentNode;
+        const pComp = iframe.contentWindow.getComputedStyle(parent);
+        if (
+          pComp.display.includes('grid') ||
+          pComp.display.includes('flex') ||
+          curr.tagName === 'BUTTON' ||
+          curr.tagName === 'SECTION'
+        ) {
+          return curr;
+        }
+        curr = curr.parentNode;
+      }
+      return el;
+    }
+
+    // Memilih elemen target di dalam iframe
+    function selectIframeElement(element) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+
+      // Hapus kelas selected sebelumnya
+      idoc.querySelectorAll('.vibecoder-selected').forEach(el => el.classList.remove('vibecoder-selected'));
+
+      selectedElement = element;
+      selectedElement.classList.add('vibecoder-selected');
+
+      // Tentukan selector path unik
+      selectedSelector = getUniqueSelector(selectedElement);
+      updateSelectedElementUI(selectedElement, selectedSelector);
+    }
+
+    // Mendapatkan selector CSS unik untuk element yang dipilih
+    function getUniqueSelector(el) {
+      if (!el || el.nodeType !== 1) return '';
+      if (el.id) return `#${el.id}`;
+      if (el.classList && el.classList.length > 0) {
+        // Ambil kelas yang bukan utility inspector
+        const cleanClasses = Array.from(el.classList).filter(c => !c.startsWith('vibecoder-'));
+        if (cleanClasses.length > 0) {
+          return `${el.tagName.toLowerCase()}.${cleanClasses[0]}`;
+        }
+      }
+      return el.tagName.toLowerCase();
+    }
+
+    // Update form controls pada Tab Element Tuner
+    function updateSelectedElementUI(el, selectorStr) {
+      if (!el) {
+        document.getElementById('selectedTagBadge').textContent = 'None';
+        document.getElementById('selectedSelectorInfo').textContent = 'Klik elemen di preview untuk mulai tuning.';
+        document.getElementById('elTextInput').value = '';
+        return;
+      }
+
+      const comp = iframe.contentWindow.getComputedStyle(el);
+
+      document.getElementById('selectedTagBadge').textContent = `<${el.tagName.toLowerCase()}>`;
+      document.getElementById('selectedSelectorInfo').textContent = selectorStr || el.tagName.toLowerCase();
+
+      // Text input
+      document.getElementById('elTextInput').value = el.innerText.trim();
+
+      // Font Family
+      const fontSelect = document.getElementById('elFontFamilySelect');
+      fontSelect.value = '';
+
+      // Font Size
+      const fSize = parseInt(comp.fontSize) || 16;
+      document.getElementById('elFontSizeSlider').value = fSize;
+      document.getElementById('elFontSizeVal').textContent = fSize + 'px';
+
+      // Line Height
+      const lHeight = parseFloat(comp.lineHeight) ? (parseFloat(comp.lineHeight) / fSize).toFixed(2) : 1.5;
+      document.getElementById('elLineHeightSlider').value = lHeight || 1.5;
+      document.getElementById('elLineHeightVal').textContent = lHeight;
+
+      // Letter Spacing
+      const lSpace = parseFloat(comp.letterSpacing) || 0;
+      document.getElementById('elLetterSpacingSlider').value = lSpace;
+      document.getElementById('elLetterSpacingVal').textContent = lSpace + 'px';
+
+      // Colors
+      const hexColor = rgbToHex(comp.color) || '#ffffff';
+      const hexBg = rgbToHex(comp.backgroundColor) || '#000000';
+      const hexBorder = rgbToHex(comp.borderColor) || '#ffffff';
+
+      document.getElementById('elTextColorPicker').value = hexColor;
+      document.getElementById('elTextColorText').value = hexColor;
+
+      document.getElementById('elBgColorPicker').value = hexBg;
+      document.getElementById('elBgColorText').value = hexBg;
+
+      document.getElementById('elBorderColorPicker').value = hexBorder;
+      document.getElementById('elBorderColorText').value = hexBorder;
+
+      // Radius & Spacing
+      const radius = parseInt(comp.borderRadius) || 0;
+      document.getElementById('elRadiusSlider').value = radius;
+      document.getElementById('elRadiusVal').textContent = radius + 'px';
+
+      const pad = parseInt(comp.paddingTop) || 0;
+      document.getElementById('elPaddingSlider').value = pad;
+      document.getElementById('elPaddingVal').textContent = pad + 'px';
+
+      const marg = parseInt(comp.marginTop) || 0;
+      document.getElementById('elMarginSlider').value = marg;
+      document.getElementById('elMarginVal').textContent = marg + 'px';
+
+      // Sync X / Y Translate Offset Sliders
+      const curX = parseInt(el.getAttribute('data-vc-x') || '0');
+      const curY = parseInt(el.getAttribute('data-vc-y') || '0');
+      document.getElementById('elOffsetXSlider').value = curX;
+      document.getElementById('elOffsetXVal').textContent = curX + 'px';
+      document.getElementById('elOffsetYSlider').value = curY;
+      document.getElementById('elOffsetYVal').textContent = curY + 'px';
+    }
+
+    // Utility: Convert RGB to HEX
+    function rgbToHex(rgb) {
+      if (!rgb || rgb === 'transparent' || rgb.includes('rgba(0, 0, 0, 0)')) return '#000000';
+      const match = rgb.match(/\d+/g);
+      if (!match || match.length < 3) return '#000000';
+      return '#' + ((1 << 24) + (parseInt(match[0]) << 16) + (parseInt(match[1]) << 8) + parseInt(match[2])).toString(16).slice(1);
+    }
+
+    // ================= TUNING ACTIONS (APPLY & LOG) =================
+
+    // 1. Text Change
+    function applyElementTextChange(newText) {
+      if (!selectedElement) return;
+      const oldText = selectedElement.innerText.trim();
+      selectedElement.innerText = newText;
+      recordChange({
+        type: 'Text Content',
+        selector: selectedSelector,
+        description: `Ganti tulisan teks pada '${selectedSelector}'`,
+        from: `"${oldText.substring(0, 28)}${oldText.length > 28 ? '...' : ''}"`,
+        to: `"${newText.substring(0, 28)}${newText.length > 28 ? '...' : ''}"`
+      });
+    }
+
+    // 2. Style Property Change (Font Size, Line Height, Radius, etc.)
+    function applyElementStyle(prop, val, labelElId) {
+      if (!selectedElement) return;
+      if (labelElId) {
+        document.getElementById(labelElId).textContent = val;
+      }
+      const oldVal = selectedElement.style[prop] || 'default';
+      selectedElement.style[prop] = val;
+      recordChange({
+        type: `Style: ${prop}`,
+        selector: selectedSelector,
+        description: `Ubah ${prop} elemen '${selectedSelector}'`,
+        from: oldVal,
+        to: val
+      });
+    }
+
+    // Helper untuk inject Google Font secara dinamis ke dalam <head> Iframe
+    function injectGoogleFontIntoIframe(fontName) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc || !fontName) return;
+      const cleanName = fontName.replace(/['"]/g, '').split(',')[0].trim();
+      const linkId = 'vc-font-' + cleanName.toLowerCase().replace(/\s+/g, '-');
+      if (!idoc.getElementById(linkId)) {
+        const link = idoc.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cleanName)}:wght@300;400;500;600;700;800&display=swap`;
+        idoc.head.appendChild(link);
+      }
+      return cleanName;
+    }
+
+    // 3. Font Family Change (With Live Auto-Injection)
+    function applyElementFont(fontVal) {
+      if (!selectedElement || !fontVal) return;
+      const cleanFont = injectGoogleFontIntoIframe(fontVal);
+      selectedElement.style.fontFamily = `'${cleanFont}', sans-serif`;
+      recordChange({
+        type: 'Font Family',
+        selector: selectedSelector,
+        description: `Ganti font elemen '${selectedSelector}' ke '${cleanFont}'`,
+        from: 'Default',
+        to: cleanFont
+      });
+    }
+
+    // 4. Color Change & Gradient Preset
+    function applyElementGradient(gradientStr) {
+      if (!selectedElement) return;
+      selectedElement.style.backgroundImage = gradientStr;
+      recordChange({
+        type: 'Card Gradient',
+        selector: selectedSelector,
+        description: `Terapkan gradasi warna baru pada '${selectedSelector}'`,
+        from: 'Default BG',
+        to: gradientStr
+      });
+    }
+
+    function applyElementColor(prop, hexVal) {
+      if (!selectedElement) return;
+      if (prop === 'backgroundColor') {
+        selectedElement.style.backgroundImage = 'none';
+      }
+      selectedElement.style[prop] = hexVal;
+
+      // Sync hex text and color picker
+      if (prop === 'color') {
+        document.getElementById('elTextColorPicker').value = hexVal;
+        document.getElementById('elTextColorText').value = hexVal;
+      } else if (prop === 'backgroundColor') {
+        document.getElementById('elBgColorPicker').value = hexVal;
+        document.getElementById('elBgColorText').value = hexVal;
+      } else if (prop === 'borderColor') {
+        document.getElementById('elBorderColorPicker').value = hexVal;
+        document.getElementById('elBorderColorText').value = hexVal;
+      }
+
+      recordChange({
+        type: `Color: ${prop}`,
+        selector: selectedSelector,
+        description: `Ubah ${prop} pada '${selectedSelector}'`,
+        from: 'Previous',
+        to: hexVal
+      });
+    }
+
+    // ================= FITUR BARU: PINDAH SIDEBAR & GESER POSISI =================
+
+    // Pindahkan posisi Sidebar di dalam Aplikasi Target (Kiri, Kanan, Atas, Bawah, Floating)
+    function setTargetAppSidebarLayout(position) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+
+      const sidebar = idoc.querySelector('aside, .savance-sidebar, nav[role="navigation"]');
+      if (!sidebar) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Sidebar Tidak Ditemukan',
+          text: 'Tidak ditemukan elemen <aside> pada halaman ini, atau pilih elemen secara manual.',
+          background: '#0d1117',
+          color: '#f1f5f9'
+        });
+        return;
+      }
+
+      const shell = sidebar.parentElement;
+      let styleTag = idoc.getElementById('vc-sidebar-layout-override');
+      if (!styleTag) {
+        styleTag = idoc.createElement('style');
+        styleTag.id = 'vc-sidebar-layout-override';
+        idoc.head.appendChild(styleTag);
+      }
+
+      if (position === 'left') {
+        styleTag.textContent = `
+          #appShell, .savance-frame { flex-direction: row !important; }
+          aside, .savance-sidebar { width: 238px !important; margin: 0 !important; border-radius: 0 !important; }
+        `;
+      } else if (position === 'right') {
+        styleTag.textContent = `
+          #appShell, .savance-frame { flex-direction: row-reverse !important; }
+          aside, .savance-sidebar {
+            width: 238px !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            border-right: none !important;
+            border-left: 1px solid rgba(255,255,255,0.08) !important;
+          }
+        `;
+      } else if (position === 'top') {
+        styleTag.textContent = `
+          #appShell, .savance-frame { flex-direction: column !important; }
+          aside, .savance-sidebar {
+            width: 100% !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 14px 24px !important;
+            border-right: none !important;
+            border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+          }
+          aside > div:first-child { display: flex !important; align-items: center !important; gap: 24px !important; width: 100%; justify-content: space-between; }
+          aside > div:first-child > div:first-child { margin-bottom: 0 !important; }
+          aside nav, #sidebarNavContainer { display: flex !important; flex-direction: row !important; gap: 8px !important; align-items: center !important; flex-wrap: wrap !important; }
+          aside nav > *, #sidebarNavContainer > * { width: auto !important; margin-top: 0 !important; padding: 8px 16px !important; }
+          aside > div:last-child { display: none !important; }
+        `;
+      } else if (position === 'bottom') {
+        styleTag.textContent = `
+          #appShell, .savance-frame { flex-direction: column-reverse !important; }
+          aside, .savance-sidebar {
+            width: 100% !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 12px 24px !important;
+            border-right: none !important;
+            border-top: 1px solid rgba(255,255,255,0.12) !important;
+          }
+          aside > div:first-child { display: flex !important; align-items: center !important; gap: 20px !important; }
+          aside > div:first-child > div:first-child { margin-bottom: 0 !important; }
+          aside nav, #sidebarNavContainer { display: flex !important; flex-direction: row !important; gap: 8px !important; align-items: center !important; }
+          aside nav > *, #sidebarNavContainer > * { width: auto !important; margin-top: 0 !important; padding: 8px 16px !important; }
+          aside > div:last-child { display: none !important; }
+        `;
+      } else if (position === 'floating') {
+        styleTag.textContent = `
+          #appShell, .savance-frame { flex-direction: row !important; padding: 14px !important; gap: 12px !important; }
+          aside, .savance-sidebar {
+            width: 230px !important;
+            border-radius: 22px !important;
+            border: 1px solid rgba(255,255,255,0.14) !important;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.45) !important;
+          }
+        `;
+      }
+
+      const labelMap = {
+        left: 'Sidebar Kiri (Default)',
+        right: 'Sidebar Kanan (Reverse Row)',
+        top: 'Navbar Horizontal Atas',
+        bottom: 'Bottom Dock Navigation',
+        floating: 'Floating Glass Capsule Sidebar'
+      };
+
+      recordChange({
+        type: 'Sidebar Layout Position',
+        selector: '#appShell > aside',
+        description: `Pindahkan posisi Sidebar utama aplikasi ke '${labelMap[position]}'`,
+        from: 'Sidebar Default',
+        to: labelMap[position]
+      });
+    }
+
+    function adjustTargetSidebarWidth(pxVal) {
+      document.getElementById('sidebarWidthVal').textContent = pxVal + 'px';
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+      const sidebar = idoc.querySelector('aside, .savance-sidebar');
+      if (sidebar) {
+        sidebar.style.width = pxVal + 'px';
+        recordChange({
+          type: 'Sidebar Width',
+          selector: 'aside',
+          description: `Ubah lebar Sidebar menjadi ${pxVal}px`,
+          from: '238px',
+          to: pxVal + 'px'
+        });
+      }
+    }
+
+    // Tukar Urutan Elemen Maju/Mundur (Sibling Reorder)
+    function moveSelectedElementOrder(direction) {
+      if (!selectedElement || !selectedElement.parentNode) {
+        Swal.fire({ icon: 'info', title: 'Pilih Elemen Dulu', text: 'Klik kartu atau tombol di preview terlebih dahulu.', timer: 1400, showConfirmButton: false, background: '#0d1117', color: '#fff' });
+        return;
+      }
+
+      const parent = selectedElement.parentNode;
+      if (direction === 'prev' && selectedElement.previousElementSibling) {
+        parent.insertBefore(selectedElement, selectedElement.previousElementSibling);
+        recordChange({
+          type: 'Susun Urutan (Order)',
+          selector: selectedSelector,
+          description: `Geser urutan elemen '${selectedSelector}' maju/ke kiri`,
+          from: 'Posisi Lama',
+          to: 'Maju 1 Urutan'
+        });
+      } else if (direction === 'next' && selectedElement.nextElementSibling) {
+        parent.insertBefore(selectedElement.nextElementSibling, selectedElement);
+        recordChange({
+          type: 'Susun Urutan (Order)',
+          selector: selectedSelector,
+          description: `Geser urutan elemen '${selectedSelector}' mundur/ke kanan`,
+          from: 'Posisi Lama',
+          to: 'Mundur 1 Urutan'
+        });
+      }
+    }
+
+    // Geser Posisi Bebas X / Y (Translate Offset)
+    function applyElementTranslate() {
+      if (!selectedElement) return;
+      const x = document.getElementById('elOffsetXSlider').value;
+      const y = document.getElementById('elOffsetYSlider').value;
+      document.getElementById('elOffsetXVal').textContent = x + 'px';
+      document.getElementById('elOffsetYVal').textContent = y + 'px';
+
+      selectedElement.setAttribute('data-vc-x', x);
+      selectedElement.setAttribute('data-vc-y', y);
+      selectedElement.style.transform = `translate(${x}px, ${y}px)`;
+
+      recordChange({
+        type: 'Geser Posisi (X/Y)',
+        selector: selectedSelector,
+        description: `Geser posisi koordinat '${selectedSelector}' sebesar X:${x}px, Y:${y}px`,
+        from: '0px, 0px',
+        to: `translate(${x}px, ${y}px)`
+      });
+    }
+
+    function nudgeElement(dx, dy) {
+      if (!selectedElement) return;
+      const curX = parseInt(document.getElementById('elOffsetXSlider').value || '0') + dx;
+      const curY = parseInt(document.getElementById('elOffsetYSlider').value || '0') + dy;
+      document.getElementById('elOffsetXSlider').value = curX;
+      document.getElementById('elOffsetYSlider').value = curY;
+      applyElementTranslate();
+    }
+
+    function resetElementTranslate() {
+      if (!selectedElement) return;
+      document.getElementById('elOffsetXSlider').value = 0;
+      document.getElementById('elOffsetYSlider').value = 0;
+      document.getElementById('elOffsetXVal').textContent = '0px';
+      document.getElementById('elOffsetYVal').textContent = '0px';
+      selectedElement.style.transform = '';
+      selectedElement.removeAttribute('data-vc-x');
+      selectedElement.removeAttribute('data-vc-y');
+    }
+
+    function applyElementColSpan(spanVal) {
+      if (!selectedElement) return;
+      document.getElementById('elColSpanVal').textContent = `col-span-${spanVal}`;
+      selectedElement.style.gridColumn = `span ${spanVal} / span ${spanVal}`;
+      recordChange({
+        type: 'Lebar Grid (Col-Span)',
+        selector: selectedSelector,
+        description: `Ubah lebar kolom grid '${selectedSelector}' menjadi ${spanVal} kolom`,
+        from: 'Default Span',
+        to: `col-span-${spanVal}`
+      });
+    }
+
+    // Pindahkan posisi Panel Editor Studio itu sendiri (Kiri, Kanan, Bawah, atau Floating)
+    function setStudioDockPosition(pos) {
+      const workspace = document.getElementById('studioWorkspace');
+      const aside = document.getElementById('studioInspectorAside');
+      const dragHeader = document.getElementById('floatingDragHeader');
+
+      // Reset classes
+      aside.classList.remove('studio-dock-floating');
+      aside.style.left = '';
+      aside.style.top = '';
+      dragHeader.classList.add('hidden');
+      dragHeader.classList.remove('flex');
+
+      ['left', 'right', 'bottom', 'floating'].forEach(k => {
+        const b = document.getElementById('dock-' + k);
+        if (b) b.className = 'p-1.5 rounded-lg text-slate-400 hover:text-white';
+      });
+      const activeBtn = document.getElementById('dock-' + pos);
+      if (activeBtn) activeBtn.className = 'p-1.5 rounded-lg text-sky-400 bg-slate-800';
+
+      if (pos === 'left') {
+        workspace.className = 'flex-1 flex flex-row-reverse overflow-hidden relative';
+        aside.className = 'w-[390px] lg:w-[440px] shrink-0 bg-[#0d1117] flex flex-col border-r border-white/5 shadow-2xl z-20';
+      } else if (pos === 'right') {
+        workspace.className = 'flex-1 flex flex-row overflow-hidden relative';
+        aside.className = 'w-[390px] lg:w-[440px] shrink-0 bg-[#0d1117] flex flex-col border-l border-white/5 shadow-2xl z-20';
+      } else if (pos === 'bottom') {
+        workspace.className = 'flex-1 flex flex-col overflow-hidden relative';
+        aside.className = 'w-full h-[320px] shrink-0 bg-[#0d1117] flex flex-col border-t border-white/10 shadow-2xl z-20';
+      } else if (pos === 'floating') {
+        workspace.className = 'flex-1 flex flex-row overflow-hidden relative';
+        aside.className = 'w-[390px] bg-[#0d1117]/95 backdrop-blur-xl flex flex-col studio-dock-floating';
+        dragHeader.classList.remove('hidden');
+        dragHeader.classList.add('flex');
+      }
+    }
+
+    function initFloatingStudioDrag() {
+      const aside = document.getElementById('studioInspectorAside');
+      const header = document.getElementById('floatingDragHeader');
+      let isDown = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+      header.addEventListener('mousedown', (e) => {
+        isDown = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = aside.getBoundingClientRect();
+        origX = rect.left;
+        origY = rect.top;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        aside.style.right = 'auto';
+        aside.style.left = Math.max(10, origX + dx) + 'px';
+        aside.style.top = Math.max(66, origY + dy) + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDown = false;
+      });
+    }
+
+    // ================= UTILITIES & CONTROLS =================
+
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      isInspectMode = (mode !== 'none');
+
+      const btnInspect = document.getElementById('inspectToggleBtn');
+      const btnDrag = document.getElementById('dragModeToggleBtn');
+      const btnNone = document.getElementById('previewOnlyBtn');
+      const modePill = document.getElementById('activeModePill');
+
+      btnInspect.className = 'flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white';
+      btnDrag.className = 'flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white';
+      btnNone.className = 'flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white';
+
+      if (mode === 'inspect') {
+        btnInspect.className = 'flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-amber-400 bg-amber-500/15 border border-amber-400/30';
+        modePill.textContent = 'Mode: Inspect & Klik Elemen';
+        modePill.className = 'px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30 font-mono text-[10px]';
+      } else if (mode === 'drag') {
+        btnDrag.className = 'flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-purple-300 bg-purple-500/20 border border-purple-400/40';
+        modePill.textContent = 'Mode: Drag & Tukar Posisi Elemen';
+        modePill.className = 'px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30 font-mono text-[10px]';
+        switchTab('layout');
+      } else {
+        btnNone.className = 'flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all text-emerald-400 bg-emerald-500/15 border border-emerald-400/30';
+        modePill.textContent = 'Mode: Interaksi Aplikasi Normal';
+        modePill.className = 'px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-mono text-[10px]';
+
+        const idoc = iframe.contentDocument || iframe.contentWindow.document;
+        if (idoc) {
+          idoc.querySelectorAll('.vibecoder-hovered, .vibecoder-drag-candidate').forEach(el => {
+            el.classList.remove('vibecoder-hovered', 'vibecoder-drag-candidate');
+          });
+        }
+      }
+    }
+
+    function switchTab(tabId) {
+      ['tuner', 'layout', 'theme', 'changelog'].forEach(t => {
+        const panel = document.getElementById('tab-' + t);
+        const btn = document.getElementById('tabBtn-' + t);
+        if (panel) panel.classList.add('hidden');
+        if (btn) btn.className = 'py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition';
+      });
+
+      const targetPanel = document.getElementById('tab-' + tabId);
+      const targetBtn = document.getElementById('tabBtn-' + tabId);
+      if (targetPanel) targetPanel.classList.remove('hidden');
+      if (targetBtn) targetBtn.className = 'py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 bg-slate-800 text-sky-400 border border-slate-700/60 shadow-sm transition';
+    }
+
+    function setViewportWidth(widthStr) {
+      const wrapper = document.getElementById('viewportWrapper');
+      wrapper.style.maxWidth = widthStr;
+
+      // Update active button indicator
+      document.querySelectorAll('#vp-full, #vp-tab, #vp-mob').forEach(b => {
+        b.className = 'p-1.5 rounded-lg text-slate-400 hover:text-white';
+      });
+
+      if (widthStr === '100%') {
+        document.getElementById('vp-full').className = 'p-1.5 rounded-lg text-sky-400 bg-slate-800';
+        document.getElementById('viewportLabel').textContent = 'Viewport: 100% (Desktop)';
+      } else if (widthStr === '768px') {
+        document.getElementById('vp-tab').className = 'p-1.5 rounded-lg text-sky-400 bg-slate-800';
+        document.getElementById('viewportLabel').textContent = 'Viewport: 768px (Tablet)';
+      } else {
+        document.getElementById('vp-mob').className = 'p-1.5 rounded-lg text-sky-400 bg-slate-800';
+        document.getElementById('viewportLabel').textContent = 'Viewport: 390px (Mobile)';
+      }
+    }
+
+    // ================= DOM ELEMENT QUICK ACTIONS =================
+
+    function duplicateSelectedElement() {
+      if (!selectedElement || !selectedElement.parentNode) return;
+      const clone = selectedElement.cloneNode(true);
+      clone.classList.remove('vibecoder-selected', 'vibecoder-hovered');
+      selectedElement.parentNode.insertBefore(clone, selectedElement.nextSibling);
+      recordChange({
+        type: 'Duplicate Element',
+        selector: selectedSelector,
+        description: `Duplikat elemen '${selectedSelector}'`,
+        from: '1x',
+        to: '2x (Duplicated)'
+      });
+    }
+
+    function hideSelectedElement() {
+      if (!selectedElement) return;
+      selectedElement.style.display = 'none';
+      recordChange({
+        type: 'Visibility',
+        selector: selectedSelector,
+        description: `Sembunyikan elemen '${selectedSelector}'`,
+        from: 'visible',
+        to: 'display: none'
+      });
+    }
+
+    function deleteSelectedElement() {
+      if (!selectedElement || !selectedElement.parentNode) return;
+      const sel = selectedSelector;
+      selectedElement.remove();
+      selectedElement = null;
+      updateSelectedElementUI(null, '');
+      recordChange({
+        type: 'Delete Element',
+        selector: sel,
+        description: `Hapus elemen '${sel}' dari halaman`,
+        from: 'Exist',
+        to: 'Removed'
+      });
+    }
+
+    // ================= GLOBAL THEME & PALETTE DETECTOR =================
+
+    function detectDocumentPalettes() {
+      try {
+        const idoc = iframe.contentDocument || iframe.contentWindow.document;
+        if (!idoc) return;
+
+        detectedVariables = [];
+        detectedHexColors = new Set(['#f59e0b', '#fbbf24', '#4f94d4', '#d4658b', '#a6997a', '#16141c', '#0d0c11']);
+
+        // Scan <style> tags di dalam dokumen iframe
+        const styles = idoc.querySelectorAll('style');
+        styles.forEach(s => {
+          const cssText = s.textContent || '';
+
+          // 1. Cari CSS Variables (--nama: nilai;)
+          const varRegex = /(--[\w-]+)\s*:\s*([^;]+);/g;
+          let match;
+          while ((match = varRegex.exec(cssText)) !== null) {
+            const varName = match[1].trim();
+            const varVal = match[2].trim();
+            if (!detectedVariables.some(v => v.name === varName)) {
+              detectedVariables.push({ name: varName, value: varVal });
+            }
+          }
+
+          // 2. Cari Hex Colors
+          const hexRegex = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
+          let hexMatch;
+          while ((hexMatch = hexRegex.exec(cssText)) !== null) {
+            detectedHexColors.add(hexMatch[0].toLowerCase());
+          }
+        });
+
+        renderDetectedPalettesUI();
+      } catch (err) {
+        console.warn('Error scanning palettes:', err);
+      }
+    }
+
+    function renderDetectedPalettesUI() {
+      const varsContainer = document.getElementById('detectedCssVarsList');
+      if (varsContainer) {
+        if (detectedVariables.length === 0) {
+          varsContainer.innerHTML = `<div class="text-[11px] text-slate-400 p-2">Tidak ada variabel :root yang terdeteksi.</div>`;
+        } else {
+          varsContainer.innerHTML = detectedVariables.map(v => {
+            const isHex = v.value.startsWith('#');
+            return `
+              <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/5 text-xs">
+                <div class="truncate">
+                  <span class="font-mono text-[11px] text-sky-400 block truncate">${v.name}</span>
+                  <span class="font-mono text-[10px] text-slate-400 truncate block">${v.value}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${isHex ? `<input type="color" value="${v.value.substring(0, 7)}" onchange="updateCssRootVariable('${v.name}', this.value)" class="w-6 h-6 rounded border-0 bg-transparent cursor-pointer">` : ''}
+                  <input type="text" value="${v.value}" onchange="updateCssRootVariable('${v.name}', this.value)" class="w-24 p-1 rounded bg-slate-950 border border-white/10 font-mono text-[10px] text-slate-200">
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const swatchesRow = document.getElementById('detectedSwatchesRow');
+      if (swatchesRow) {
+        swatchesRow.innerHTML = Array.from(detectedHexColors).slice(0, 14).map(hex => `
+          <button onclick="selectSwatchForBulk('${hex}')" class="w-6 h-6 rounded-lg border border-white/20 shadow transition transform hover:scale-110" style="background-color: ${hex}" title="Klik untuk ganti warna ${hex}"></button>
+        `).join('');
+      }
+    }
+
+    function updateCssRootVariable(varName, newVal) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+      idoc.documentElement.style.setProperty(varName, newVal);
+
+      recordChange({
+        type: 'CSS Variable',
+        selector: ':root',
+        description: `Ubah CSS Variable '${varName}'`,
+        from: 'Default',
+        to: newVal
+      });
+    }
+
+    function selectSwatchForBulk(hex) {
+      document.getElementById('bulkFromColor').value = hex;
+    }
+
+    function applyGlobalFontFamily(fontName) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc || !fontName) return;
+
+      const cleanFont = injectGoogleFontIntoIframe(fontName);
+
+      let globalFontStyle = idoc.getElementById('vc-global-font-override');
+      if (!globalFontStyle) {
+        globalFontStyle = idoc.createElement('style');
+        globalFontStyle.id = 'vc-global-font-override';
+        idoc.head.appendChild(globalFontStyle);
+      }
+
+      globalFontStyle.textContent = `
+        body, html, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span, div, a, td, th {
+          font-family: '${cleanFont}', sans-serif !important;
+        }
+      `;
+
+      recordChange({
+        type: 'Global Font',
+        selector: 'body, *',
+        description: `Ganti font utama seluruh halaman web ke '${cleanFont}'`,
+        from: 'Default Font',
+        to: cleanFont
+      });
+    }
+
+    function executeBulkColorReplace() {
+      const fromCol = document.getElementById('bulkFromColor').value.trim();
+      const toCol = document.getElementById('bulkToColor').value.trim();
+      if (!fromCol || !toCol) return;
+
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+
+      // Replace di semua tag <style>
+      idoc.querySelectorAll('style').forEach(s => {
+        if (s.id !== 'vibecoder-inspector-styles') {
+          const regex = new RegExp(fromCol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          s.textContent = s.textContent.replace(regex, toCol);
+        }
+      });
+
+      recordChange({
+        type: 'Bulk Color Replace',
+        selector: 'Global Document',
+        description: `Ganti semua warna '${fromCol}' menjadi '${toCol}' di seluruh dokumen`,
+        from: fromCol,
+        to: toCol
+      });
+
+      detectDocumentPalettes();
+    }
+
+    function applyPresetTheme(themeKey) {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+
+      let themeStyle = idoc.getElementById('vc-preset-theme-override');
+      if (!themeStyle) {
+        themeStyle = idoc.createElement('style');
+        themeStyle.id = 'vc-preset-theme-override';
+        idoc.head.appendChild(themeStyle);
+      }
+
+      if (themeKey === 'emerald') {
+        themeStyle.textContent = `
+          :root { --shell-bg: #071712 !important; --panel-bg: rgba(10, 35, 26, 0.82) !important; }
+          .bar-gold { background: linear-gradient(180deg, #6ee7b7 0%, #10b981 60%, rgba(6, 78, 59, 0.3) 100%) !important; }
+        `;
+      } else if (themeKey === 'cyan') {
+        themeStyle.textContent = `
+          :root { --shell-bg: #081420 !important; --panel-bg: rgba(12, 28, 46, 0.82) !important; }
+          .bar-gold { background: linear-gradient(180deg, #67e8f9 0%, #06b6d4 60%, rgba(14, 116, 144, 0.3) 100%) !important; }
+        `;
+      } else if (themeKey === 'purple') {
+        themeStyle.textContent = `
+          :root { --shell-bg: #130d1e !important; --panel-bg: rgba(28, 19, 46, 0.82) !important; }
+          .bar-gold { background: linear-gradient(180deg, #d8b4fe 0%, #9333ea 60%, rgba(88, 28, 135, 0.3) 100%) !important; }
+        `;
+      }
+
+      recordChange({
+        type: 'Preset Theme',
+        selector: ':root & Charts',
+        description: `Terapkan palet tema '${themeKey.toUpperCase()}' secara global`,
+        from: 'Default Theme',
+        to: `${themeKey.toUpperCase()} Theme`
+      });
+    }
+
+    // ================= CHANGE TRACKER & AI PROMPT SYNTHESIZER =================
+
+    function recordChange(item) {
+      // Gabungkan jika mengubah properti & selector yang sama berurutan
+      const existingIdx = sessionChanges.findIndex(c => c.type === item.type && c.selector === item.selector);
+      if (existingIdx > -1) {
+        sessionChanges[existingIdx].to = item.to;
+        sessionChanges[existingIdx].description = item.description;
+      } else {
+        sessionChanges.push({
+          ...item,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        });
+      }
+      renderChangesLogUI();
+    }
+
+    function renderChangesLogUI() {
+      const count = sessionChanges.length;
+      const headerBadge = document.getElementById('headerChangeBadge');
+      const tabBadge = document.getElementById('tabBadgeCount');
+      const logCounter = document.getElementById('logCounterBadge');
+
+      if (count > 0) {
+        headerBadge.classList.remove('hidden');
+        headerBadge.textContent = count;
+        tabBadge.classList.remove('hidden');
+        tabBadge.textContent = count;
+      } else {
+        headerBadge.classList.add('hidden');
+        tabBadge.classList.add('hidden');
+      }
+
+      if (logCounter) logCounter.textContent = `${count} editan`;
+
+      const container = document.getElementById('changesListContainer');
+      if (!container) return;
+
+      if (count === 0) {
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-900/60 border border-white/5 text-center text-xs text-slate-400">
+            Belum ada modifikasi yang direkam. Ubah warna, teks, posisi sidebar, atau ukuran font untuk memulai.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sessionChanges.map((c, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-xs flex items-start justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-400 font-mono text-[10px]">${c.type}</span>
+              <span class="font-mono text-[10px] text-amber-300 truncate max-w-[150px]">${c.selector}</span>
+            </div>
+            <p class="text-[11px] text-slate-200">${c.description}</p>
+            <div class="text-[10px] font-mono text-slate-400">
+              ${c.from} <span class="text-sky-400">→</span> <span class="text-emerald-400">${c.to}</span>
+            </div>
+          </div>
+          <button onclick="removeSingleChange(${idx})" class="text-slate-500 hover:text-rose-400 p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function removeSingleChange(idx) {
+      sessionChanges.splice(idx, 1);
+      renderChangesLogUI();
+    }
+
+    function clearAllModifications() {
+      sessionChanges = [];
+      renderChangesLogUI();
+      loadHtmlContentIntoIframe(currentRawHtml, document.getElementById('currentDocLabel').textContent);
+    }
+
+    function openPromptModal() {
+      const modal = document.getElementById('promptModal');
+      const area = document.getElementById('synthesizedPromptArea');
+      const countLabel = document.getElementById('promptChangeCount');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      countLabel.textContent = `${sessionChanges.length} Perubahan Terdeteksi`;
+
+      if (sessionChanges.length === 0) {
+        area.value = `Tolong perbarui kode index.html saya dengan penyesuaian desain berikut:\n\n(Belum ada perubahan spesifik yang Anda lakukan di editor. Silakan klik elemen di preview untuk mengganti font, warna, teks, atau memindahkan posisi sidebar terlebih dahulu, lalu klik tombol ini lagi!)`;
+        return;
+      }
+
+      const listLines = sessionChanges.map((c, i) => {
+        return `${i + 1}. [${c.type}] Pada selector \`${c.selector}\`: ${c.description} (Ubah dari ${c.from} menjadi \`${c.to}\`).`;
+      }).join('\n');
+
+      area.value = `Tolong bertindak sebagai Senior Frontend Developer. Saya ingin merevisi kode aplikasi web \`index.html\` saya berdasarkan hasil visual tuning yang sudah saya atur.
+
+Berikut adalah daftar perubahan spesifik yang WAJIB diterapkan secara akurat:
+
+${listLines}
+
+Instruksi Tambahan:
+- Pastikan Google Fonts yang digunakan di-import dengan benar pada bagian <head>.
+- Jaga agar struktur komponen responsif (mobile & desktop) dan jangan menghapus fungsionalitas JavaScript yang sudah ada.
+- Berikan kode lengkap atau diff perubahan yang rapi.`;
+    }
+
+    function closePromptModal() {
+      const modal = document.getElementById('promptModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyPromptToClipboard() {
+      const area = document.getElementById('synthesizedPromptArea');
+      area.select();
+      document.execCommand('copy');
+
+      const btnLabel = document.getElementById('copyPromptBtnLabel');
+      btnLabel.textContent = 'Prompt Berhasil Di-copy!';
+      setTimeout(() => {
+        btnLabel.textContent = 'Copy Prompt ke Clipboard';
+      }, 2000);
+    }
+
+    function downloadEditedHtml() {
+      const idoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (!idoc) return;
+
+      // Clone document untuk dibersihkan dari outline inspector sebelum diunduh
+      const cloneDoc = idoc.documentElement.cloneNode(true);
+      const inspectorStyle = cloneDoc.querySelector('#vibecoder-inspector-styles');
+      if (inspectorStyle) inspectorStyle.remove();
+
+      cloneDoc.querySelectorAll('.vibecoder-selected, .vibecoder-hovered, .vibecoder-drag-candidate').forEach(el => {
+        el.classList.remove('vibecoder-selected', 'vibecoder-hovered', 'vibecoder-drag-candidate');
+      });
+
+      const finalHtml = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+      const blob = new Blob([finalHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index-edited.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

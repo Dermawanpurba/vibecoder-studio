@@ -233,6 +233,6 @@ function createHourlyReport() {
 /** Converts formula argument separators to match the spreadsheet locale. */
 function hourlyReportFormula_(formula, locale) {
   const normalized = String(locale || '').toLowerCase();
-  const semicolonLocales = /^(id|de|fr|es|it|pt|nl|ru|pl|tr|sv|da|fi|no|cs|sk|hu|el|ro|hr|bg|uk|vi|th|hi|bn|fa|ar)(_|$)/;
+  const semicolonLocales = /^(in|id|de|fr|es|it|pt|nl|ru|pl|tr|sv|da|fi|no|cs|sk|hu|el|ro|hr|bg|uk|vi|th|hi|bn|fa|ar)(_|$)/;
   return semicolonLocales.test(normalized) ? formula.replace(/,/g, ';') : formula;
 }

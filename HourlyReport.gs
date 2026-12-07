@@ -46,8 +46,6 @@ function createHourlyReport() {
     const f = function (formula) {
       return hourlyReportFormula_(formula, locale);
     };
-    const dateMatch = "MATCH($C$2,'Prod Report'!$B$2:$B$" + prodLastRow + ',0)';
-    const shiftIndex = 'IF($F$2="Shift 1",1,2)';
 
     newSheet.setTabColor('#0f766e');
     newSheet.setFrozenRows(8);
@@ -87,14 +85,14 @@ function createHourlyReport() {
 
     const summaryFormulas = [
       [
-        '=IFERROR(INDEX(\'Prod Report\'!$C$2:$D$' + prodLastRow + ',' + dateMatch + ',' + shiftIndex + '),"")',
-        '=IFERROR(INDEX(\'Prod Report\'!$F$2:$G$' + prodLastRow + ',' + dateMatch + ',' + shiftIndex + '),"")',
+        '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$C:$C),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$D:$D))',
+        '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$F:$F),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$G:$G))',
         '=D21',
         '=IFERROR(C5/B5,"")'
       ],
       [
-        '=IFERROR(INDEX(\'Prod Report\'!$X$2:$Y$' + prodLastRow + ',' + dateMatch + ',' + shiftIndex + '),"")',
-        '=IFERROR(INDEX(\'Prod Report\'!$AA$2:$AB$' + prodLastRow + ',' + dateMatch + ',' + shiftIndex + '),"")',
+        '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$X:$X),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$Y:$Y))',
+        '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$AA:$AA),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$AB:$AB))',
         '=G21',
         '=IFERROR(C6/B6,"")'
       ]

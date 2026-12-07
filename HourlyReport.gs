@@ -13,6 +13,10 @@
  *   full-day total 19.093 BCM = Dashboard OB actual 1 Des. Change below swaps the
  *   filter to I="OB Blast". (Earlier message quoted 10-11=606 and 73 rows; both
  *   wrong — actual 887 and 338 rows.)
+ *   NOTE (2026-12-07 ~23:36 WITA, approved): summary C5 (OB Aktual shift) now
+ *   = D21 (total per-hour from Ritasi OB), NOT Prod Report F/G, because Prod
+ *   Report OB Actual is 0,00 (not filled) while Ritasi OB shows 8.568 BCM
+ *   (31,0%) for Shift 1 on 1-Des. This keeps summary and detail consistent.
  * - COAL tickets: Pit To Port (Date=B, Ton=Q, Time=T, Material=U, Shift=V)
  * - Shift plan/actual: Prod Report
  * - Time labels and shifts: Master (Time=H, Shift=I)
@@ -93,7 +97,7 @@ function createHourlyReport() {
     const summaryFormulas = [
       [
         '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$C:$C),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$D:$D))',
-        '=IF($F$2="Shift 1",SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$F:$F),SUMIF(\'Prod Report\'!$B:$B,$C$2,\'Prod Report\'!$G:$G))',
+        '=D21',
         '=D21',
         '=IFERROR(C5/B5,"")'
       ],

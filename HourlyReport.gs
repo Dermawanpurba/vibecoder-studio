@@ -5,7 +5,14 @@
  * The script stops if that tab already exists and never edits source tabs.
  *
  * Data mapping in the current workbook:
- * - OB hourly production: Ritasi OB (Date=B, Time=C, BCM=K, Material Allocation=S)
+ * - OB hourly production: Ritasi OB (Date=B, Time=C, BCM=K, Sub Material=I)
+ *   NOTE (prepared 2026-12-07 ~23:20 WITA, AWAITING his approval, NOT yet pushed/run):
+ *   filter was Material Allocation=S = "Waste", but S is empty on all 338 rows of
+ *   1-Des, so OB per jam stayed 0,00. Sub Material=I is "OB Blast" on every 1-Des
+ *   row; verified per-hour sums 07-08=519, 08-09=1028, 09-10=1008, 10-11=887 and
+ *   full-day total 19.093 BCM = Dashboard OB actual 1 Des. Change below swaps the
+ *   filter to I="OB Blast". (Earlier message quoted 10-11=606 and 73 rows; both
+ *   wrong — actual 887 and 338 rows.)
  * - COAL tickets: Pit To Port (Date=B, Ton=Q, Time=T, Material=U, Shift=V)
  * - Shift plan/actual: Prod Report
  * - Time labels and shifts: Master (Time=H, Shift=I)
@@ -116,7 +123,7 @@ function createHourlyReport() {
         '=IFERROR(INDEX(FILTER(\'Master\'!$H$2:$H$25,\'Master\'!$I$2:$I$25=$F$2),ROWS($A$9:A' + row + ')),"")',
         '=IF($A' + row + '="","",IF(OR(AND($F$2="Shift 1",' + timeTo + '="12 to 13"),AND($F$2="Shift 2",' + timeTo + '="00 to 01")),0,IF(AND(WEEKDAY($C$2,2)=5,$F$2="Shift 1"),IF(OR(' + timeTo + '="11 to 12",' + timeTo + '="13 to 14"),5%,10%),1/11)))',
         '=IF($A' + row + '="","",$B$5*$B' + row + ')',
-        '=IF($A' + row + '="","",SUMIFS(\'Ritasi OB\'!$K:$K,\'Ritasi OB\'!$B:$B,$C$2,\'Ritasi OB\'!$C:$C,' + timeTo + ',\'Ritasi OB\'!$S:$S,"Waste"))',
+        '=IF($A' + row + '="","",SUMIFS(\'Ritasi OB\'!$K:$K,\'Ritasi OB\'!$B:$B,$C$2,\'Ritasi OB\'!$C:$C,' + timeTo + ',\'Ritasi OB\'!$I:$I,"OB Blast"))',
         '=IF(OR($A' + row + '="",$C' + row + '=0),"",$D' + row + '/$C' + row + ')',
         '=IF($A' + row + '="","",$B$6*$B' + row + ')',
         '=IF(OR($A' + row + '="",$I' + row + '=0),"",SUMIFS(\'Pit To Port\'!$Q:$Q,' + coalBaseCriteria + coalCriteriaDash + coalTailCriteria + ')+SUMIFS(\'Pit To Port\'!$Q:$Q,' + coalBaseCriteria + coalCriteriaTo + coalTailCriteria + '))',

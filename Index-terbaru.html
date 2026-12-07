@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KBM STC — Executive Production Dashboard</title>
+
+  <!-- Anti-FOUC Theme Initialization -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("KBM_STC_THEME");
+        var preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = (saved === "dark" || saved === "light") ? saved : (preferDark ? "dark" : "light");
+        var root = document.documentElement;
+        root.classList.toggle("dark", theme === "dark");
+        root.classList.toggle("light", theme !== "dark");
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-surface-subtle: #F8FAFC;
+      --border-subtle: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-primary: #2563EB;
+      --focus-ring: #2563EB;
+      --selection-bg: #DBEAFE;
+      --selection-fg: #1E3A8A;
+      --gold-start: #FFC000;
+      --gold-end: #F59E0B;
+      --gold-fg: #451A03;
+      --scroll-thumb: #94A3B8;
+    }
+    .dark {
+      --bg-canvas: #020617;
+      --bg-surface: #0F172A;
+      --bg-surface-subtle: #1E293B;
+      --border-subtle: #1E293B;
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent-primary: #60A5FA;
+      --focus-ring: #60A5FA;
+      --selection-bg: #1E3A8A;
+      --selection-fg: #EFF6FF;
+      --gold-start: #92400E;
+      --gold-end: #78350F;
+      --gold-fg: #FEF3C7;
+      --scroll-thumb: #475569;
+    }
+
+    body {
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      font-size: 0.875rem;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+    }
+    h1 { font-size: 1.5rem; line-height: 2rem; }
+    h2 { font-size: 1.125rem; line-height: 1.625rem; }
+    h3 { font-size: 0.875rem; line-height: 1.25rem; }
+    ::selection {
+      background-color: var(--selection-bg);
+      color: var(--selection-fg);
+    }
+    input, select, textarea { caret-color: var(--accent-primary); }
+    a { text-underline-offset: 3px; }
+    :focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .card-surface {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.875rem;
+      padding: 1rem;
+    }
+    .gold-ribbon {
+      background: linear-gradient(90deg, var(--gold-start) 0%, var(--gold-end) 100%);
+      color: var(--gold-fg);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 9999px; }
+
+    @keyframes spinSync {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-sync { animation: spinSync 0.9s linear infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pulse,
+      .spin-sync {
+        animation: none !important;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media print {
+      :root, .dark {
+        --bg-canvas: #FFFFFF !important;
+        --bg-surface: #FFFFFF !important;
+        --bg-surface-subtle: #F8FAFC !important;
+        --border-subtle: #CBD5E1 !important;
+        --text-primary: #0F172A !important;
+        --text-secondary: #334155 !important;
+        --text-muted: #475569 !important;
+      }
+      #sidebar, #topbar, #toast-container, .no-print { display: none !important; }
+      #main-wrapper { margin-left: 0 !important; padding: 0 !important; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+      .card-surface,
+      .dark .card-surface {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+      }
+      table, th, td {
+        color: #0F172A !important;
+        border-color: #CBD5E1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 text-sm">
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <aside id="sidebar" aria-label="Sidebar Navigasi" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <!-- Brand -->
+    <div class="px-4 py-4 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 flex items-center justify-center text-amber-950 font-bold shadow-sm">
+          KBM
+        </div>
+        <div>
+          <div class="text-sm font-bold tracking-wide text-white">KBM — STC</div>
+          <div class="text-xs text-amber-300 font-semibold uppercase tracking-wider">Sebuku Coal Group</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleSidebar()" aria-label="Tutup menu navigasi" class="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Read-Only Badge -->
+    <div class="mx-3 mt-3 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200 flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Tampilan Read-Only &bull; Input data di Google Sheet</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav aria-label="Navigasi Utama" class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+      <div class="px-2 pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">Executive Dashboard</div>
+      <button type="button" data-nav="ho" onclick="navigateTo('ho')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        <span>Dashboard HO</span>
+      </button>
+      <button type="button" data-nav="stc" onclick="navigateTo('stc')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect width="4" height="7" x="7" y="10" rx="1"/><rect width="4" height="12" x="15" y="5" rx="1"/></svg>
+        <span>Dashboard STC (12 Chart)</span>
+      </button>
+      <button type="button" data-nav="dpr" onclick="navigateTo('dpr')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>DPR &amp; S-Curve</span>
+      </button>
+
+      <div class="px-2 pt-4 pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">Laporan &amp; Rekap</div>
+      <button type="button" data-nav="report" onclick="navigateTo('report')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+        <span>Prod Report</span>
+      </button>
+      <button type="button" data-nav="ytd" onclick="navigateTo('ytd')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        <span>YTD Performance</span>
+      </button>
+      <button type="button" data-nav="wag" onclick="navigateTo('wag')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span>WAG Report</span>
+      </button>
+      <button type="button" data-nav="hourly" onclick="navigateTo('hourly')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Hourly Report</span>
+      </button>
+    </nav>
+
+    <!-- Mode Toggle & Google Sheet Direct Input Link -->
+    <div class="p-3 border-t border-slate-800 space-y-2.5">
+      <div class="min-h-[44px] flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-800 border border-slate-700">
+        <span class="text-xs font-semibold text-slate-200 flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/></svg>
+          <span>Mode Tampilan</span>
+        </span>
+        <button id="sidebar-theme-switch" onclick="toggleTheme()" type="button" role="switch" aria-checked="false" aria-label="Ganti mode tampilan terang atau gelap"
+                class="theme-switch-pill relative inline-flex h-5 w-9 items-center rounded-full bg-slate-600 transition-colors">
+          <span class="theme-switch-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform translate-x-0.5"></span>
+        </button>
+      </div>
+      <a id="sidebar-sheet-link" href="https://docs.google.com/spreadsheets/d/13ARBk94sHVoh4A1fjcf1B7O4olULYtAQjxku3HKLkCs/edit" target="_blank" rel="noopener noreferrer"
+         class="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-colors">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+        <span>Buka Google Sheet (Input)</span>
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+      </a>
+      <div class="text-xs text-slate-400 text-center">SSOT: Google Sheets Live Sync</div>
+    </div>
+  </aside>
+
+  <!-- Mobile backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 z-30 bg-black/50 hidden lg:hidden"></div>
+
+  <!-- ==================== MAIN WRAPPER ==================== -->
+  <div id="main-wrapper" class="lg:ml-64 min-h-screen flex flex-col">
+
+    <!-- TOPBAR -->
+    <header id="topbar" class="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar" class="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white truncate">Dashboard HO</h1>
+          <div class="text-xs text-slate-600 dark:text-slate-400 truncate hidden sm:block">PT. Karya Bukit Mandiri &bull; PT. Sebuku Tanjung Coal</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Review Date (Desktop/Tablet) -->
+        <div class="hidden md:flex px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 dark:bg-slate-800 text-xs font-bold items-center gap-1.5 border border-slate-700">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          <span>Review:</span>
+          <span id="hdr-review-date" class="font-mono">06-Des-2026</span>
+        </div>
+
+        <!-- Sync Badge (Desktop/Tablet) -->
+        <div id="sync-badge" class="hidden sm:flex px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="sync-text">Snapshot Preview</span>
+        </div>
+
+        <!-- Refresh -->
+        <button id="btn-refresh" type="button" onclick="syncFromGoogleSheets(false)" class="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors">
+          <svg id="refresh-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span id="sync-btn-label">Sync</span>
+        </button>
+
+        <!-- GAS Settings -->
+        <button id="btn-open-settings" type="button" onclick="openSettingsModal()" aria-label="Pengaturan Koneksi Google Apps Script" class="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+          <span class="hidden lg:inline">Koneksi GAS</span>
+        </button>
+
+        <!-- Mode Presentasi Toggle -->
+        <button id="btn-presentation" type="button" onclick="togglePresentationMode()" title="Mode Presentasi / Fullscreen" class="hidden lg:flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold border border-slate-300 dark:border-slate-700 transition-colors">
+          <svg id="pres-icon-expand" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 6 0 0 6"/><path d="m9 21-6 0 0-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+          <svg id="pres-icon-compress" class="w-3.5 h-3.5 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg>
+          <span id="pres-label">Full View</span>
+        </button>
+
+        <!-- Tactile Light / Dark Mode Toggle Switch -->
+        <button id="topbar-theme-switch" onclick="toggleTheme()" type="button" role="switch" aria-checked="false" aria-label="Ganti mode tampilan terang atau gelap" title="Ganti Mode Light / Dark"
+                class="min-h-[44px] sm:min-h-[36px] flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition-colors">
+          <svg id="theme-icon-sun" class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="theme-icon-moon" class="w-4 h-4 text-amber-300 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span id="theme-label" class="hidden sm:inline text-xs font-bold text-slate-800 dark:text-slate-100">Light</span>
+          <span class="theme-switch-pill relative inline-flex h-5 w-9 items-center rounded-full bg-slate-300 transition-colors">
+            <span class="theme-switch-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform translate-x-0.5"></span>
+          </span>
+        </button>
+
+        <!-- Print -->
+        <button type="button" onclick="window.print()" aria-label="Cetak atau simpan PDF" title="Cetak / PDF" class="hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3h12v6"/><rect width="12" height="8" x="6" y="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 p-4 lg:p-6 space-y-6 max-w-[1600px] w-full mx-auto">
+
+      <!-- Compact Mobile Status Bar (non-sticky so viewport stays open on mobile) -->
+      <div class="md:hidden flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 font-bold flex items-center gap-1.5 border border-slate-700">
+          <span>Review:</span>
+          <span id="hdr-review-date-mobile" class="font-mono">06-Des-2026</span>
+        </div>
+        <div id="sync-badge-mobile" class="sm:hidden px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700">
+          <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="sync-text-mobile">Snapshot Preview</span>
+        </div>
+      </div>
+
+      <!-- Status Alert if Actual MTD == 0 -->
+      <div id="zero-actual-alert" role="status" aria-live="polite" class="hidden rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-700 px-4 py-3 text-xs text-amber-950 dark:text-amber-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span><strong>Info Data Aktual:</strong> Periode aktif laporan adalah <strong id="alert-period">06-Des-2026</strong>, sedangkan data transaksi aktual periode berjalan belum terisi di sheet sumber (<code>Ritasi OB</code> / <code>Pit To Port</code>). Setelah data diisi di Google Sheet, klik <strong>Sync</strong> untuk pembaruan otomatis.</span>
+        </div>
+        <a id="alert-sheet-link" href="https://docs.google.com/spreadsheets/d/13ARBk94sHVoh4A1fjcf1B7O4olULYtAQjxku3HKLkCs/edit" target="_blank" rel="noopener noreferrer" class="font-bold underline hover:text-amber-700 dark:hover:text-amber-300">Input di Google Sheet &rarr;</a>
+      </div>
+
+      <!-- ==================== PAGE 1: DASHBOARD HO ==================== -->
+      <section id="page-ho" class="spa-page space-y-6">
+        <!-- Executive Top Banner -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 text-white grid grid-cols-1 md:grid-cols-12">
+          <div class="md:col-span-6 p-4 lg:px-6 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-400 text-amber-950 font-bold text-lg flex items-center justify-center shrink-0">KBM</div>
+            <div>
+              <div class="text-xs font-bold text-amber-300 tracking-wider uppercase">PT. KARYA BUKIT MANDIRI</div>
+              <div class="text-base lg:text-lg font-bold tracking-tight">JOBSITE SEBUKU COAL GROUP</div>
+            </div>
+          </div>
+          <div class="md:col-span-3 p-4 bg-slate-800/80 border-y md:border-y-0 md:border-x border-slate-700 flex flex-col items-center justify-center">
+            <span class="text-xs font-bold uppercase tracking-widest text-slate-300">DATE OF REVIEW</span>
+            <span id="ho-banner-date" class="text-lg font-bold font-mono text-amber-300 mt-0.5">06-Des-2026</span>
+          </div>
+          <div class="md:col-span-3 p-4 bg-gradient-to-r from-blue-900 to-slate-900 flex flex-col items-center justify-center text-center">
+            <span class="text-xs font-bold uppercase tracking-widest text-blue-200">CLIENT / SITE</span>
+            <span class="text-sm font-bold tracking-wide text-white mt-0.5">PT. SEBUKU TANJUNG COAL</span>
+          </div>
+        </div>
+
+        <!-- Section 1: SUMMARY DAILY -->
+        <div>
+          <div class="gold-ribbon rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base lg:text-lg font-bold tracking-tight uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>SUMMARY DAILY PRODUCTION &amp; PERFORMANCE</span>
+            </h2>
+            <span class="text-xs font-bold">Day to Date (DTD)</span>
+          </div>
+          <div id="ho-daily-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-3"></div>
+        </div>
+
+        <!-- Section 2: 2 Side-by-Side Daily Production Charts -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="card-surface p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">OB REMOVAL PRODUCTION (BCM)</h3>
+              <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">Daily Plan vs Actual</span>
+            </div>
+            <div class="h-72 relative"><canvas id="chart-ho-ob" role="img" aria-label="Grafik Produksi OB Removal Harian Plan vs Aktual"></canvas></div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">COAL MINING PRODUCTION (TON)</h3>
+              <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">Daily Plan vs Actual</span>
+            </div>
+            <div class="h-72 relative"><canvas id="chart-ho-coal" role="img" aria-label="Grafik Produksi Coal Mining Harian Plan vs Aktual"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Section 3: SUMMARY MTD -->
+        <div>
+          <div class="gold-ribbon rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base lg:text-lg font-bold tracking-tight uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              <span>SUMMARY MTD PRODUCTION &amp; PERFORMANCE</span>
+            </h2>
+            <div id="ho-ytd-strip" class="flex flex-wrap items-center gap-2 text-xs font-bold"></div>
+          </div>
+          <div id="ho-mtd-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-3"></div>
+        </div>
+
+        <!-- Section 4: PROYEKSI OB & COAL + SPEEDOMETER GAUGES -->
+        <div>
+          <div class="gold-ribbon rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base lg:text-lg font-bold tracking-tight uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+              <span>PROYEKSI OB &amp; COAL (EOM FORECAST)</span>
+            </h2>
+            <span class="text-xs font-bold">Skala Speedometer 0% – 150%</span>
+          </div>
+          <div id="ho-proyeksi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 2: DASHBOARD STC ==================== -->
+      <section id="page-stc" class="spa-page hidden space-y-5">
+        <div class="rounded-2xl bg-slate-900 text-white p-4 lg:px-6 flex flex-wrap items-center justify-between gap-3 border border-slate-800">
+          <div>
+            <div class="text-xs text-amber-300 font-bold uppercase tracking-wider">Dashboard Client &bull; PT. Sebuku Tanjung Coal</div>
+            <h2 class="text-base lg:text-lg font-bold tracking-tight">GRAFIK PRODUCTION — 7-DAY ROLLING &amp; MTD</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="stc-week-badge" class="px-3 py-1 rounded-lg bg-blue-900/70 border border-blue-500/50 text-blue-100 text-xs font-bold font-mono">WEEK5</span>
+            <span id="stc-range-badge" class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-amber-300 text-xs font-bold font-mono">1-Des – 7-Des</span>
+          </div>
+        </div>
+
+        <!-- 6 rows x 2 columns (MTD left 4 cols + Daily right 8 cols) = 12 Charts -->
+        <div id="stc-charts-grid" class="space-y-4"></div>
+
+        <!-- Weekly Data Matrix Table (1:1 th/td = 10 columns) -->
+        <div class="card-surface p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Matriks Data Mingguan &amp; MTD (STC)</h3>
+            <span class="text-xs text-slate-600 dark:text-slate-400">Sumber: <code>Dasbord To STC!T5:AC36</code></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead id="stc-table-head" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 uppercase font-bold">
+                <tr>
+                  <th class="px-3 py-2.5">Kategori</th>
+                  <th class="px-3 py-2.5">Metrik</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D1</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D2</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D3</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D4</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D5</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D6</th>
+                  <th class="px-3 py-2.5 text-right stc-d-hdr">D7</th>
+                  <th class="px-3 py-2.5 text-right bg-amber-100 dark:bg-amber-950/60">MTD</th>
+                </tr>
+              </thead>
+              <tbody id="stc-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 3: DPR & S-CURVE ==================== -->
+      <section id="page-dpr" class="spa-page hidden space-y-5">
+        <div class="card-surface p-4 lg:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">WASTE REMOVAL (BCM) &amp; COAL (TON) — KUMULATIF S-CURVE</h2>
+              <p class="text-xs text-slate-600 dark:text-slate-400">Perbandingan Plan MTD vs Aktual MTD sepanjang bulan berjalan</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">Dual Axis: OB (Kiri) &bull; Coal (Kanan)</span>
+          </div>
+          <div class="h-80 relative"><canvas id="chart-dpr-scurve" role="img" aria-label="Grafik Kumulatif S-Curve OB dan Coal"></canvas></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Review by Material -->
+          <div class="card-surface p-4">
+            <h3 class="text-sm font-bold uppercase tracking-wide mb-3 text-blue-700 dark:text-blue-300">Review by Material (BCM)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Material</th>
+                    <th class="px-3 py-2 text-right">Daily</th>
+                    <th class="px-3 py-2 text-right">MTD</th>
+                  </tr>
+                </thead>
+                <tbody id="dpr-material-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Review by Disposal -->
+          <div class="card-surface p-4">
+            <h3 class="text-sm font-bold uppercase tracking-wide mb-3 text-emerald-700 dark:text-emerald-300">Review by Disposal (BCM)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Disposal</th>
+                    <th class="px-3 py-2 text-right">Daily</th>
+                    <th class="px-3 py-2 text-right">MTD</th>
+                  </tr>
+                </thead>
+                <tbody id="dpr-disposal-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Rain & Slippery -->
+          <div class="card-surface p-4">
+            <h3 class="text-sm font-bold uppercase tracking-wide mb-3 text-amber-700 dark:text-amber-300">Rain &amp; Slippery (PIT vs Hauling)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Parameter</th>
+                    <th class="px-3 py-2 text-right">Plan</th>
+                    <th class="px-3 py-2 text-right">Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="dpr-weather-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 4: PROD REPORT ==================== -->
+      <section id="page-report" class="spa-page hidden space-y-4">
+        <div class="card-surface p-4 space-y-4">
+          <div class="pb-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Daily &amp; Monthly Production Report</h2>
+              <p class="text-xs text-slate-600 dark:text-slate-400">Rekap harian Plan vs Actual (Waste, Mud, Hard, Coal, SR, Cuaca &amp; Jarak)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="rep-search" oninput="renderProdReport()" type="text" aria-label="Cari tanggal laporan produksi" placeholder="Cari tanggal (mis. 06-Des)..." class="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400" />
+              <button type="button" onclick="exportProdReportCsv()" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[70vh]">
+            <table class="w-full text-xs text-left">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white uppercase text-xs">
+                <tr>
+                  <th class="sticky left-0 z-20 bg-slate-900 px-3 py-2.5">Tanggal</th>
+                  <th class="px-3 py-2.5 text-right">OB Plan</th>
+                  <th class="px-3 py-2.5 text-right">OB Act</th>
+                  <th class="px-3 py-2.5 text-right">OB Ach%</th>
+                  <th class="px-3 py-2.5 text-right">Mud Plan</th>
+                  <th class="px-3 py-2.5 text-right">Hard Plan</th>
+                  <th class="px-3 py-2.5 text-right">Coal Plan</th>
+                  <th class="px-3 py-2.5 text-right">Coal Act</th>
+                  <th class="px-3 py-2.5 text-right">Coal Ach%</th>
+                  <th class="px-3 py-2.5 text-right">SR Plan</th>
+                  <th class="px-3 py-2.5 text-right">Rain (h)</th>
+                  <th class="px-3 py-2.5 text-right">Dist OB (m)</th>
+                  <th class="px-3 py-2.5 text-right">Dist Coal (m)</th>
+                </tr>
+              </thead>
+              <tbody id="prod-report-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 5: YTD PERFORMANCE ==================== -->
+      <section id="page-ytd" class="spa-page hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Year To Date (YTD) Performance — OB &amp; Coal</h2>
+          <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">RKAB vs Yearly KBM vs Aktual</span>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="card-surface p-4">
+            <h3 class="text-sm font-bold uppercase tracking-wide mb-3 text-slate-900 dark:text-slate-100">YTD OB Removal (Bcm) — Plan vs Joint Survey</h3>
+            <div class="h-72 relative"><canvas id="chart-ytd-ob" role="img" aria-label="Grafik YTD OB Removal RKAB vs Yearly KBM vs Joint Survey"></canvas></div>
+          </div>
+          <div class="card-surface p-4">
+            <h3 class="text-sm font-bold uppercase tracking-wide mb-3 text-slate-900 dark:text-slate-100">YTD Coal Hauling &amp; Getting (Ton)</h3>
+            <div class="h-72 relative"><canvas id="chart-ytd-coal" role="img" aria-label="Grafik YTD Coal Hauling dan Coal Mining"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- YTD OB Table (8 cols) -->
+          <div class="card-surface p-4 space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wide pb-2 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">Year To Date OB Removal (Bcm)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Bulan</th>
+                    <th class="px-3 py-2 text-right">RKAB</th>
+                    <th class="px-3 py-2 text-right">Yearly KBM</th>
+                    <th class="px-3 py-2 text-right">Monthly Plan</th>
+                    <th class="px-3 py-2 text-right">Joint Survey</th>
+                    <th class="px-3 py-2 text-right">Ach %</th>
+                    <th class="px-3 py-2 text-right">Remain RKAB</th>
+                    <th class="px-3 py-2 text-right">Dist Plan</th>
+                  </tr>
+                </thead>
+                <tbody id="ytd-ob-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- YTD Coal Table (8 cols) -->
+          <div class="card-surface p-4 space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wide pb-2 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">Year To Date Coal (Ton)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Bulan</th>
+                    <th class="px-3 py-2 text-right">RKAB</th>
+                    <th class="px-3 py-2 text-right">Yearly KBM</th>
+                    <th class="px-3 py-2 text-right">Monthly Plan</th>
+                    <th class="px-3 py-2 text-right">Pit To Port</th>
+                    <th class="px-3 py-2 text-right">Mining</th>
+                    <th class="px-3 py-2 text-right">Ach RKAB%</th>
+                    <th class="px-3 py-2 text-right">SR Plan</th>
+                  </tr>
+                </thead>
+                <tbody id="ytd-coal-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 6: WAG REPORT ==================== -->
+      <section id="page-wag" class="spa-page hidden space-y-4">
+        <div class="card-surface p-4 lg:p-6">
+          <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100 mb-3">Format Laporan WhatsApp Group (WAG)</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div role="tablist" aria-label="Pilih format laporan WhatsApp" class="flex flex-wrap items-center gap-2">
+              <button type="button" role="tab" aria-selected="true" data-wag="stc" onclick="selectWagTab('stc')" class="wag-tab-btn min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-700 text-white">WAG To STC</button>
+              <button type="button" role="tab" aria-selected="false" data-wag="hoRaker" onclick="selectWagTab('hoRaker')" class="wag-tab-btn min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">WAG To HO Raker</button>
+              <button type="button" role="tab" aria-selected="false" data-wag="hoSite" onclick="selectWagTab('hoSite')" class="wag-tab-btn min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100">WAG To HO Site</button>
+            </div>
+            <button type="button" onclick="copyWagText()" class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span id="btn-copy-wag-txt">Copy Laporan WhatsApp</span>
+            </button>
+          </div>
+          <pre id="wag-preview" role="tabpanel" class="p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap border border-slate-800 min-h-[320px]"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 7: HOURLY REPORT ==================== -->
+      <section id="page-hourly" class="spa-page hidden space-y-4">
+        <div class="card-surface p-4 space-y-4">
+          <div class="pb-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Hourly Report &mdash; OB Removal &amp; Coal Mining</h2>
+              <p id="hourly-subtitle" class="text-xs text-slate-600 dark:text-slate-400">1 Nov 2026 &middot; Shift 1</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportHourlyCsv()" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+          <p id="hourly-note" class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">Data November dipakai sebagai contoh (data Desember belum tersedia). OB Actual masih 0 di semua jam; jam 12&minus;13 adalah jam istirahat (Plan 0).</p>
+          <div class="overflow-x-auto max-h-[70vh]">
+            <table class="w-full text-xs text-left">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white uppercase text-xs">
+                <tr>
+                  <th class="sticky left-0 z-20 bg-slate-900 px-3 py-2.5">Jam</th>
+                  <th class="px-3 py-2.5 text-right">OB Plan (Bcm)</th>
+                  <th class="px-3 py-2.5 text-right">OB Actual (Bcm)</th>
+                  <th class="px-3 py-2.5 text-right">OB Ach%</th>
+                  <th class="px-3 py-2.5 text-right">Coal Plan (Ton)</th>
+                  <th class="px-3 py-2.5 text-right">Coal Actual (Ton)</th>
+                  <th class="px-3 py-2.5 text-right">Coal Ach%</th>
+                </tr>
+              </thead>
+              <tbody id="hourly-report-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+          <div id="hourly-summary" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print"></div>
+
+  <!-- ==================== MODAL PENGATURAN KONEKSI GAS ==================== -->
+  <div id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title" onclick="if (event.target === this) closeSettingsModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="modal-settings-title" class="text-sm font-bold uppercase tracking-wide flex items-center gap-2 text-slate-900 dark:text-white">
+          <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+          <span>Koneksi Google Apps Script (Live Sync)</span>
+        </h2>
+        <button type="button" onclick="closeSettingsModal()" aria-label="Tutup pengaturan koneksi" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label for="setting-gas-url-input" class="block font-bold mb-1.5 text-slate-800 dark:text-slate-200">URL Web App Google Apps Script (<code>/exec</code>)</label>
+          <input id="setting-gas-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono text-xs" />
+          <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-400">Kosongkan jika dibuka langsung dari URL Google Apps Script. Untuk XAMPP / Live Server lokal, tempel URL deployment <code>Code.gs</code> (<code>Execute as: Me</code>, <code>Who has access: Anyone</code>).</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="setting-sync-interval" class="block font-bold mb-1 text-slate-800 dark:text-slate-200">Auto-Sync Interval</label>
+            <select id="setting-sync-interval" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+              <option value="0">Nonaktif (Manual)</option>
+              <option value="15">Setiap 15 detik</option>
+              <option value="30" selected>Setiap 30 detik</option>
+              <option value="60">Setiap 60 detik</option>
+            </select>
+          </div>
+          <div class="flex items-end pb-1">
+            <label for="setting-sync-focus" class="min-h-[44px] sm:min-h-[36px] flex items-center gap-2 cursor-pointer font-semibold text-slate-800 dark:text-slate-200">
+              <input id="setting-sync-focus" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600" />
+              <span>Sync saat Tab Fokus</span>
+            </label>
+          </div>
+        </div>
+        <div id="gas-test-result-box" role="status" aria-live="polite" class="hidden"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="testGasConnection()" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Test Ping</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeSettingsModal()" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold">Tutup</button>
+          <button type="button" onclick="saveGasSettings()" class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Simpan &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE APPLICATION SCRIPT ==================== -->
+  <script>
+    const LIVE_GAS_URL = "https://script.google.com/macros/s/AKfycby0rbgXwhI0mDA2xZ_yHCiIHOrAkvYdsJlnuArWKPS8EAJAp5mwEr6sB-XnhYH144nISQ/exec";
+    const SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/13ARBk94sHVoh4A1fjcf1B7O4olULYtAQjxku3HKLkCs/edit";
+
+    /* Snapshot live Google Sheet (digunakan otomatis saat preview offline / Live Server sebelum URL GAS diisi) */
+    const DEFAULT_SEED_DATA = {
+      meta: {
+        company: "PT. KARYA BUKIT MANDIRI",
+        jobsite: "JOBSITE SEBUKU COAL GROUP",
+        client: "PT. SEBUKU TANJUNG COAL",
+        reviewDate: "06-Des-2026",
+        spreadsheetTitle: "kBM STC",
+        spreadsheetUrl: SPREADSHEET_URL,
+        serverTime: new Date().toISOString()
+      },
+      ho: {
+        daily: {
+          obHardPlan: 35347.58, obHardAct: 0, obHardAch: 0, obHardDist: 0,
+          obMudPlan: 0, obMudAct: 0, obMudAch: 0, obMudDist: 0,
+          obWastePlan: 35347.58, obWasteAct: 0, obWasteAch: 0, obWasteDistPlan: 1329.68, obWasteDistAct: 0,
+          coalPlan: 2118.87, coalAct: 0, coalAch: 0, coalDistPlan: 24500, coalDistAct: 0,
+          rainPlan: 0.92, rainAct: 0, slipPlan: 0.28, slipAct: 0, rainfall: 0,
+          fuelObPlan: 30879.66, fuelObAct: 0, fuelObAch: 0, frObPlan: 0.87, frObAct: 0, frObAch: 0,
+          fuelCoalPlan: 11221.86, fuelCoalAct: 0, fuelCoalAch: 0, frCoalPlan: 5.30, frCoalAct: 0, frCoalAch: 0
+        },
+        mtd: {
+          obHardPlan: 291762.43, obHardAct: 0, obHardAch: 0, obHardDist: 0,
+          obMudPlan: 0, obMudAct: 0, obMudAch: 0, obMudDist: 0,
+          obWastePlan: 291762.43, obWasteAct: 0, obWasteAch: 0, obWasteDistPlan: 1423.45, obWasteDistAct: 0,
+          coalPlan: 12563.93, coalAct: 0, coalAch: 0, coalDistPlan: 24500, coalDistAct: 0,
+          rainPlan: 5.51, rainAct: 0, slipPlan: 1.65, slipAct: 0, rainfall: 0,
+          fuelObPlan: 185277.96, fuelObAct: 0, fuelObAch: 0, frObPlan: 0.64, frObAct: 0, frObAch: 0,
+          fuelCoalPlan: 55308.14, fuelCoalAct: 0, fuelCoalAch: 0, frCoalPlan: 4.40, frCoalAct: 0, frCoalAch: 0
+        },
+        ytd: {
+          obPlan: 4709926.80, obAct: 1337842.00, obAch: 0.2840,
+          coalPlan: 306496.64, coalAct: 127755.97, coalAch: 0.4169
+        },
+        dailySeries: [
+          { date:"1-Des",planOb:55266.82,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"2-Des",planOb:55266.82,actOb:0,planCoal:2032.66,actCoal:0 },
+          { date:"3-Des",planOb:55266.82,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"4-Des",planOb:55266.82,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"5-Des",planOb:35347.58,actOb:0,planCoal:2055.79,actCoal:0 },
+          { date:"6-Des",planOb:35347.58,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"7-Des",planOb:35347.58,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"8-Des",planOb:35347.58,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"9-Des",planOb:35347.58,actOb:0,planCoal:2032.66,actCoal:0 },
+          { date:"10-Des",planOb:35347.58,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"11-Des",planOb:35347.58,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"12-Des",planOb:35011.56,actOb:0,planCoal:2055.79,actCoal:0 },
+          { date:"13-Des",planOb:35011.56,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"14-Des",planOb:35011.56,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"15-Des",planOb:35011.56,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"16-Des",planOb:35011.56,actOb:0,planCoal:2032.66,actCoal:0 },
+          { date:"17-Des",planOb:35011.56,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"18-Des",planOb:35011.56,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"19-Des",planOb:33029.71,actOb:0,planCoal:2055.79,actCoal:0 },
+          { date:"20-Des",planOb:33029.71,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"21-Des",planOb:33029.71,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"22-Des",planOb:33029.71,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"23-Des",planOb:33029.71,actOb:0,planCoal:2032.66,actCoal:0 },
+          { date:"24-Des",planOb:33029.71,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"25-Des",planOb:33029.71,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"26-Des",planOb:10982.76,actOb:0,planCoal:2055.79,actCoal:0 },
+          { date:"27-Des",planOb:10982.76,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"28-Des",planOb:10982.76,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"29-Des",planOb:10982.76,actOb:0,planCoal:2118.87,actCoal:0 },
+          { date:"30-Des",planOb:10982.76,actOb:0,planCoal:2032.66,actCoal:0 },
+          { date:"31-Des",planOb:0,actOb:0,planCoal:0,actCoal:0 }
+        ],
+        proyeksi: [
+          { key:"obHard", title:"PROYEKSI OB HARD", unit:"BCM", remainDays:25, plan:977272, actual:0, deviasi:-977272, avgPerDay:0, proyeksiMonthly:0, achievement:0 },
+          { key:"obMud", title:"PROYEKSI OB MUD", unit:"BCM", remainDays:25, plan:22431, actual:0, deviasi:-22431, avgPerDay:0, proyeksiMonthly:0, achievement:0 },
+          { key:"obWaste", title:"PROYEKSI OB WASTE", unit:"BCM", remainDays:25, plan:999703, actual:0, deviasi:-999703, avgPerDay:0, proyeksiMonthly:0, achievement:0 },
+          { key:"coal", title:"PROYEKSI COAL", unit:"Ton", remainDays:25, plan:62883, actual:0, deviasi:-62883, avgPerDay:0, proyeksiMonthly:0, achievement:0 }
+        ]
+      },
+      stc: {
+        weekLabel: "WEEK5",
+        dates: ["1-Des","2-Des","3-Des","4-Des","5-Des","6-Des","7-Des"],
+        categories: [
+          { key:"ob", title:"Produksi OB", unit:"Bcm", dailyPlan:[55267,55267,55267,55267,35348,35348,35348], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-55267,-55267,-55267,-55267,-35348,-35348,-35348], dailyAch:[0,0,0,0,0,0,0], mtdPlan:291762, mtdActual:0, mtdDeviasi:-291762, mtdAch:0 },
+          { key:"coal", title:"Produksi Coal", unit:"Ton", dailyPlan:[2119,2033,2119,2119,2056,2119,2119], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-2119,-2033,-2119,-2119,-2056,-2119,-2119], dailyAch:[0,0,0,0,0,0,0], mtdPlan:12564, mtdActual:0, mtdDeviasi:-12564, mtdAch:0 },
+          { key:"rain", title:"Rain", unit:"Hrs", dailyPlan:[0.92,0.92,0.92,0.92,0.92,0.92,0.92], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-0.92,-0.92,-0.92,-0.92,-0.92,-0.92,-0.92], dailyAch:[0,0,0,0,0,0,0], mtdPlan:5.51, mtdActual:0, mtdDeviasi:-5.51, mtdAch:0 },
+          { key:"slippery", title:"Slippery", unit:"Hrs", dailyPlan:[0.28,0.28,0.28,0.28,0.28,0.28,0.28], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-0.28,-0.28,-0.28,-0.28,-0.28,-0.28,-0.28], dailyAch:[0,0,0,0,0,0,0], mtdPlan:1.65, mtdActual:0, mtdDeviasi:-1.65, mtdAch:0 },
+          { key:"distOb", title:"Distance OB", unit:"m", dailyPlan:[1360,1360,1360,1360,1330,1330,1330], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-1360,-1360,-1360,-1360,-1330,-1330,-1330], dailyAch:[0,0,0,0,0,0,0], mtdPlan:1423, mtdActual:0, mtdDeviasi:-1423, mtdAch:0 },
+          { key:"distCoal", title:"Distance Coal", unit:"m", dailyPlan:[24500,24500,24500,24500,24500,24500,24500], dailyActual:[0,0,0,0,0,0,0], dailyDeviasi:[-24500,-24500,-24500,-24500,-24500,-24500,-24500], dailyAch:[0,0,0,0,0,0,0], mtdPlan:24500, mtdActual:0, mtdDeviasi:-24500, mtdAch:0 }
+        ]
+      },
+      dpr: {
+        scurve: [
+          { date:"1-Des",planObMtd:55266.82,actObMtd:0,planCoalMtd:2118.87,actCoalMtd:0 },
+          { date:"5-Des",planObMtd:256414.84,actObMtd:0,planCoalMtd:10445.06,actCoalMtd:0 },
+          { date:"10-Des",planObMtd:433152.76,actObMtd:0,planCoalMtd:20953.20,actCoalMtd:0 },
+          { date:"15-Des",planObMtd:573535.02,actObMtd:0,planCoalMtd:31484.46,actCoalMtd:0 },
+          { date:"20-Des",planObMtd:746610.97,actObMtd:0,planCoalMtd:41929.52,actCoalMtd:0 },
+          { date:"25-Des",planObMtd:911759.51,actObMtd:0,planCoalMtd:52437.66,actCoalMtd:0 },
+          { date:"30-Des",planObMtd:999703.02,actObMtd:0,planCoalMtd:62882.71,actCoalMtd:0 }
+        ],
+        materials: {
+          soil: { daily: 0, mtd: 0 }, mud: { daily: 0, mtd: 0 },
+          clay: { daily: 0, mtd: 0 }, blast: { daily: 0, mtd: 0 },
+          total: { daily: 0, mtd: 0 }
+        },
+        disposal: [
+          { name:"Grid 01", daily:0, mtd:0 }, { name:"Grid 02", daily:0, mtd:0 },
+          { name:"Grid 03", daily:0, mtd:0 }, { name:"Grid 04", daily:0, mtd:0 },
+          { name:"Grid 05", daily:0, mtd:0 }, { name:"Grid 06", daily:0, mtd:0 }
+        ],
+        rainPit: { rainPlan:0.92, rainAct:0, mtdRainPlan:5.51, mtdRainAct:0, slipPlan:0.28, slipAct:0, mtdSlipPlan:1.65, mtdSlipAct:0, rainfallDaily:0, rainfallMtd:0 },
+        rainHaul: { rainPlan:0.92, rainAct:0, mtdRainPlan:5.51, mtdRainAct:0, slipPlan:0.28, slipAct:0, mtdSlipPlan:1.65, mtdSlipAct:0 }
+      },
+      prodReport: [
+        { date:"1-Des",isSummary:false,obPlan:55266.82,obAct:0,obAch:0,mudPlan:0,hardPlan:55266.82,coalPlan:2118.87,coalAct:0,coalAch:0,srPlan:26.08,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"2-Des",isSummary:false,obPlan:55266.82,obAct:0,obAch:0,mudPlan:0,hardPlan:55266.82,coalPlan:2032.66,coalAct:0,coalAch:0,srPlan:27.19,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"3-Des",isSummary:false,obPlan:55266.82,obAct:0,obAch:0,mudPlan:0,hardPlan:55266.82,coalPlan:2118.87,coalAct:0,coalAch:0,srPlan:26.08,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"4-Des",isSummary:false,obPlan:55266.82,obAct:0,obAch:0,mudPlan:0,hardPlan:55266.82,coalPlan:2118.87,coalAct:0,coalAch:0,srPlan:26.08,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"5-Des",isSummary:false,obPlan:35347.58,obAct:0,obAch:0,mudPlan:0,hardPlan:35347.58,coalPlan:2055.79,coalAct:0,coalAch:0,srPlan:17.19,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"6-Des",isSummary:false,obPlan:35347.58,obAct:0,obAch:0,mudPlan:0,hardPlan:35347.58,coalPlan:2118.87,coalAct:0,coalAch:0,srPlan:16.68,rainAct:0,distObPlan:1526.15,distCoalPlan:24500 },
+        { date:"MONTHLY",isSummary:true,obPlan:999703.02,obAct:0,obAch:0,mudPlan:22430.88,hardPlan:977272.14,coalPlan:62882.71,coalAct:0,coalAch:0,srPlan:15.90,rainAct:0,distObPlan:1685.47,distCoalPlan:24500 },
+        { date:"MTD",isSummary:true,obPlan:291762.43,obAct:0,obAch:0,mudPlan:0,hardPlan:291762.43,coalPlan:12563.93,coalAct:0,coalAch:0,srPlan:23.22,rainAct:0,distObPlan:1423.45,distCoalPlan:24500 }
+      ],
+      ytd: {
+        obMonths: [
+          { month:"Jul 26",rkab:763327.50,yearlyKbm:255362.00,monthlyPlan:255362.00,jointSurvey:125085.00,achPct:0.4898,remainRkab:-638242.50,distPlan:0 },
+          { month:"Agu 26",rkab:763327.50,yearlyKbm:416472.69,monthlyPlan:416473.00,jointSurvey:443100.00,achPct:1.0639,remainRkab:-320227.50,distPlan:0 },
+          { month:"Sep 26",rkab:763327.50,yearlyKbm:1062323.82,monthlyPlan:1003226.00,jointSurvey:769657.00,achPct:0.7245,remainRkab:6329.50,distPlan:0 },
+          { month:"Okt 26",rkab:763327.50,yearlyKbm:1229174.83,monthlyPlan:1024477.00,jointSurvey:0,achPct:0,remainRkab:-763327.50,distPlan:0 },
+          { month:"Nov 26",rkab:763327.50,yearlyKbm:1066815.91,monthlyPlan:1010685.78,jointSurvey:0,achPct:0,remainRkab:-763327.50,distPlan:0 },
+          { month:"Des 26",rkab:763327.50,yearlyKbm:999703.02,monthlyPlan:999703.02,jointSurvey:0,achPct:0,remainRkab:-763327.50,distPlan:1423.45 },
+          { month:"Total",isTotal:true,rkab:4579965.00,yearlyKbm:5029852.27,monthlyPlan:4709926.80,jointSurvey:1337842.00,achPct:0.2660,remainRkab:-3242123.00,distPlan:1423.45 }
+        ],
+        coalMonths: [
+          { month:"Jul 26",rkab:48026.67,yearlyKbm:11363.60,monthlyPlan:11363.60,pitToPort:529.06,coalMining:529.06,achRkab:-0.9890,srPlan:22.47 },
+          { month:"Agu 26",rkab:48026.67,yearlyKbm:50572.50,monthlyPlan:47747.96,pitToPort:49036.17,coalMining:49036.17,achRkab:0.0210,srPlan:8.72 },
+          { month:"Sep 26",rkab:48026.67,yearlyKbm:61030.74,monthlyPlan:61030.74,pitToPort:78190.74,coalMining:78190.74,achRkab:0.6281,srPlan:16.44 },
+          { month:"Okt 26",rkab:48026.67,yearlyKbm:65001.58,monthlyPlan:65001.58,pitToPort:0,coalMining:0,achRkab:-1.0,srPlan:15.76 },
+          { month:"Nov 26",rkab:48026.67,yearlyKbm:58470.05,monthlyPlan:58470.05,pitToPort:0,coalMining:0,achRkab:-1.0,srPlan:17.29 },
+          { month:"Des 26",rkab:48026.67,yearlyKbm:62882.71,monthlyPlan:62882.71,pitToPort:0,coalMining:0,achRkab:-1.0,srPlan:15.90 },
+          { month:"Total",isTotal:true,rkab:288160.00,yearlyKbm:309321.18,monthlyPlan:306496.64,pitToPort:127755.97,coalMining:127755.97,achRkab:-0.5566,srPlan:15.37 }
+        ]
+      },
+      wag: {
+        stc: "DAILY PRODUCTION : Minggu / 06 Desember 2026\n*Rain & Slippery PIT STC*\nPlan Hujan : 0,92 Jam | Actual Hujan : 0,0 Jam\nPlan Slippery : 0,28 Jam | Actual Slippery : 0,0 Jam\nRainfall : 0,00 mm",
+        hoRaker: "DAILY PRODUCTION : Minggu / 06 Desember 2026\n*Performa Unit*\nLoader OB : Plan 24,0 Unit (PA 82,46%)\nHauler OB : Plan 232,0 Unit (PA 74,13%)\nLoader Coal : Plan 3,0 Unit (PA 96,00%)\nHauler Coal : Plan 61,0 Unit (PA 87,95%)",
+        hoSite: "DAILY PRODUCTION : Minggu / 06 Desember 2026\nRingkasan Performa Site & Cuaca — Hubungkan koneksi GAS untuk menarik teks lengkap dari Google Sheet."
+      },
+      hourly: {
+        date: "1 Nov 2026",
+        shift: "Shift 1",
+        source: "Master_Input_HMC_STC_November_2026_REV.xlsx — sheet 'Hourly Report'",
+        note: "Data November dipakai sebagai contoh (data Desember belum tersedia). OB Actual masih 0 di semua jam; jam 12−13 adalah jam istirahat (Plan 0).",
+        rows: [
+          { hour:"07 − 08", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:0 },
+          { hour:"08 − 09", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:195.03 },
+          { hour:"09 − 10", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:204.94 },
+          { hour:"10 − 11", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:218.69 },
+          { hour:"11 − 12", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:285.45 },
+          { hour:"12 − 13", obPlan:0, obAct:0, coalPlan:0, coalAct:256.42 },
+          { hour:"13 − 14", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:70.69 },
+          { hour:"14 − 15", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:214.33 },
+          { hour:"15 − 16", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:160.16 },
+          { hour:"16 − 17", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:0 },
+          { hour:"17 − 18", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:0 },
+          { hour:"18 − 19", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:0 }
+        ],
+        summary: { prodShiftOb:15790.51857142857, prodShiftCoal:1013.903333333333, prodHourOb:1435.501688311688, prodHourCoal:92.17303030303027, distPlan:1833.5794197084679 }
+      }
+    };
+
+
+    /* ==================== SECURITY & UI UTILITIES ==================== */
+    function escHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function csvCell(v) {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function sanitizeSheetUrl(url) {
+      const s = String(url || "").trim();
+      return s.startsWith("https://docs.google.com/spreadsheets/") ? s : SPREADSHEET_URL;
+    }
+
+    function isReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    function getInitialTheme() {
+      try {
+        const saved = localStorage.getItem("KBM_STC_THEME");
+        if (saved === "dark" || saved === "light") return saved;
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+      } catch (e) {}
+      return "light";
+    }
+
+    function showToast(message, tone = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toneStyles = {
+        info: "bg-slate-900 text-white border-slate-700 dark:bg-slate-800 dark:text-slate-100",
+        success: "bg-emerald-800 text-white border-emerald-700",
+        warn: "bg-amber-800 text-white border-amber-700",
+        error: "bg-rose-800 text-white border-rose-700"
+      };
+      const el = document.createElement("div");
+      el.setAttribute("role", tone === "error" ? "alert" : "status");
+      el.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg flex items-center justify-between gap-3 ${toneStyles[tone] || toneStyles.info}`;
+
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = String(message || "");
+      el.appendChild(msgSpan);
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "Tutup notifikasi");
+      closeBtn.className = "shrink-0 px-1.5 py-0.5 rounded hover:bg-black/20 font-bold";
+      closeBtn.textContent = "×";
+      closeBtn.addEventListener("click", () => el.remove());
+      el.appendChild(closeBtn);
+
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 4500);
+    }
+
+    /* ==================== STATE & SETTINGS ==================== */
+    const APP = {
+      currentTab: "ho",
+      currentWagTab: "stc",
+      isLiveSynced: false,
+      isSyncing: false,
+      lastFocusSyncAt: 0,
+      lastFocusedEl: null,
+      isPresentationMode: false,
+      lastSyncAt: null,
+      autoSyncTimer: null,
+      charts: {},
+      data: JSON.parse(JSON.stringify(DEFAULT_SEED_DATA)),
+      settings: {
+        gasUrl: localStorage.getItem("KBM_STC_GAS_URL") || LIVE_GAS_URL,
+        autoSyncInterval: Number(localStorage.getItem("KBM_STC_SYNC_INT") || 30),
+        syncOnFocus: localStorage.getItem("KBM_STC_SYNC_FOCUS") !== "false",
+        theme: getInitialTheme()
+      }
+    };
+
+    /* ==================== MULTI-MODE fetchGAS() WRAPPER ==================== */
+    async function fetchGAS(actionName, payloadData = {}) {
+      // 1. Mode Native Google Apps Script (Iframe Web App)
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => {
+              try {
+                resolve(typeof res === "string" ? JSON.parse(res) : res);
+              } catch (e) {
+                resolve(res);
+              }
+            })
+            .withFailureHandler(err => reject(err))
+            .router(actionName, payloadData);
+        });
+      }
+
+      // 2. Mode Fetch Eksternal (XAMPP / Live Server / Hosting)
+      const targetUrl = (APP.settings.gasUrl || "").trim();
+      if (!targetUrl) {
+        return { success: false, offline: true, message: "URL Google Apps Script belum dikonfigurasi." };
+      }
+
+      try {
+        const response = await fetch(targetUrl, {
+          method: "POST",
+          body: JSON.stringify({ action: actionName, data: payloadData }),
+          redirect: "follow"
+        });
+        const textRes = await response.text();
+        return JSON.parse(textRes);
+      } catch (postErr) {
+        // 3. Auto GET Fallback with Cache-Buster
+        try {
+          const getUrl = `${targetUrl}?action=${encodeURIComponent(actionName)}&data=${encodeURIComponent(JSON.stringify(payloadData))}&_t=${Date.now()}`;
+          const getRes = await fetch(getUrl, { method: "GET", redirect: "follow" });
+          const getText = await getRes.text();
+          return JSON.parse(getText);
+        } catch (getErr) {
+          throw new Error("Koneksi ke GAS gagal. Pastikan deployment Web App diset ke 'Execute as: Me' dan 'Who has access: Anyone'.");
+        }
+      }
+    }
+
+    /* ==================== SSOT SYNC ENGINE ==================== */
+    async function syncFromGoogleSheets(isSilent = false) {
+      if (APP.isSyncing) return;
+      APP.isSyncing = true;
+      const icon = document.getElementById("refresh-icon");
+      const btnLbl = document.getElementById("sync-btn-label");
+      const btnRefresh = document.getElementById("btn-refresh");
+      if (icon && !isReducedMotion()) icon.classList.add("spin-sync");
+      if (btnLbl) btnLbl.textContent = "Syncing...";
+      if (btnRefresh) btnRefresh.setAttribute("aria-busy", "true");
+
+      try {
+        const res = await fetchGAS("getOptimizedData");
+        if (res && res.success && res.data) {
+          APP.data = res.data;
+          APP.isLiveSynced = true;
+          APP.lastSyncAt = new Date();
+          try {
+            localStorage.setItem("KBM_STC_CACHED_DATA_V2", JSON.stringify(res.data));
+          } catch (e) {}
+          updateSyncBadge(true);
+          renderAll();
+        } else if (res && res.offline) {
+          updateSyncBadge(false, "Snapshot Preview");
+        } else if (!isSilent && res && res.message) {
+          updateSyncBadge(false, "Sync Gagal");
+          showToast("Sinkronisasi gagal: " + res.message, "error");
+        }
+      } catch (err) {
+        updateSyncBadge(false, "Offline / Error");
+        if (!isSilent) showToast(err.message || "Gagal mengambil data dari Google Sheets.", "error");
+      } finally {
+        APP.isSyncing = false;
+        if (icon) icon.classList.remove("spin-sync");
+        if (btnLbl) btnLbl.textContent = "Sync";
+        if (btnRefresh) btnRefresh.setAttribute("aria-busy", "false");
+      }
+    }
+
+    function updateSyncBadge(isLive, labelOverride) {
+      const pairs = [
+        ["sync-badge", "sync-dot", "sync-text"],
+        ["sync-badge-mobile", "sync-dot-mobile", "sync-text-mobile"]
+      ];
+      const t = isLive && APP.lastSyncAt
+        ? APP.lastSyncAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        : "";
+      const txt = isLive ? `Live Sheets${t ? " • " + t : ""}` : (labelOverride || "Snapshot Preview");
+
+      pairs.forEach(([bId, dId, tId]) => {
+        const badge = document.getElementById(bId);
+        const dot = document.getElementById(dId);
+        const text = document.getElementById(tId);
+        if (!badge || !dot || !text) return;
+        const isMobile = bId.endsWith("-mobile");
+        const layoutCls = isMobile
+          ? "sm:hidden px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5"
+          : "hidden sm:flex px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5";
+        if (isLive) {
+          badge.className = `${layoutCls} bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-700`;
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        } else {
+          badge.className = `${layoutCls} bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700`;
+          dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        }
+        text.textContent = txt;
+      });
+    }
+
+    function initAutoSync() {
+      if (APP.autoSyncTimer) {
+        clearInterval(APP.autoSyncTimer);
+        APP.autoSyncTimer = null;
+      }
+      const sec = Number(APP.settings.autoSyncInterval) || 0;
+      const isNativeGas = typeof google !== "undefined" && google.script && google.script.run;
+      if (sec > 0 && (isNativeGas || APP.settings.gasUrl)) {
+        APP.autoSyncTimer = setInterval(() => {
+          if (document.visibilityState === "visible") {
+            syncFromGoogleSheets(true);
+          }
+        }, sec * 1000);
+      }
+      if (!window._kbmFocusAttached) {
+        window.addEventListener("focus", () => {
+          const canSync = (typeof google !== "undefined" && google.script && google.script.run) || APP.settings.gasUrl;
+          const now = Date.now();
+          if (APP.settings.syncOnFocus && canSync && (now - APP.lastFocusSyncAt) >= 5000) {
+            APP.lastFocusSyncAt = now;
+            syncFromGoogleSheets(true);
+          }
+        });
+        window._kbmFocusAttached = true;
+      }
+    }
+
+    /* ==================== FORMATTERS & HELPERS ==================== */
+    function fmtNum(v, dec = 2) {
+      const n = Number(v) || 0;
+      return n.toLocaleString("id-ID", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function fmtInt(v) {
+      const n = Math.round(Number(v) || 0);
+      return n.toLocaleString("id-ID");
+    }
+    function fmtPct(v, dec = 1) {
+      const n = (Number(v) || 0) * 100;
+      return n.toLocaleString("id-ID", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + "%";
+    }
+    function achTone(ratio) {
+      const n = Number(ratio) || 0;
+      if (n >= 0.95) return { badge: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200", bar: "bg-emerald-600 dark:bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" };
+      if (n >= 0.80) return { badge: "bg-amber-100 text-amber-950 dark:bg-amber-900/60 dark:text-amber-200", bar: "bg-amber-600 dark:bg-amber-500", text: "text-amber-700 dark:text-amber-300" };
+      return { badge: "bg-rose-100 text-rose-900 dark:bg-rose-900/60 dark:text-rose-200", bar: "bg-rose-600 dark:bg-rose-500", text: "text-rose-700 dark:text-rose-300" };
+    }
+
+    function destroyChart(id) {
+      if (APP.charts[id]) {
+        APP.charts[id].destroy();
+        delete APP.charts[id];
+      }
+    }
+
+    function destroyChartsNotMatching(prefix) {
+      Object.keys(APP.charts).forEach(id => {
+        if (!prefix || !id.startsWith(prefix)) {
+          destroyChart(id);
+        }
+      });
+    }
+
+    function chartColors() {
+      const dark = document.documentElement.classList.contains("dark");
+      return {
+        text: dark ? "#CBD5E1" : "#334155",
+        grid: dark ? "rgba(148,163,184,0.14)" : "rgba(15,23,42,0.08)",
+        plan: dark ? "#60A5FA" : "#2563EB",
+        actual: dark ? "#FB923C" : "#EA580C",
+        obGreen: dark ? "#4ADE80" : "#15803D",
+        coalGold: dark ? "#FBBF24" : "#D97706",
+        rkab: dark ? "#94A3B8" : "#64748B"
+      };
+    }
+
+    function applyChartPalette(chart) {
+      const cc = chartColors();
+      if (chart.options?.plugins?.legend?.labels) {
+        chart.options.plugins.legend.labels.color = cc.text;
+      }
+      if (chart.options?.scales) {
+        Object.entries(chart.options.scales).forEach(([key, sc]) => {
+          if (sc.ticks) sc.ticks.color = cc.text;
+          if (sc.title) sc.title.color = cc.text;
+          if (key === "y" && sc.grid && sc.grid.display !== false) {
+            sc.grid.color = cc.grid;
+          }
+        });
+      }
+    }
+
+    function upsertChart(id, canvasEl, type, dataBuilder, options) {
+      if (!canvasEl || typeof Chart === "undefined") return;
+      const existing = APP.charts[id];
+      const nextData = dataBuilder();
+      if (existing && existing.canvas === canvasEl) {
+        existing.data.labels = nextData.labels;
+        nextData.datasets.forEach((ds, idx) => {
+          if (existing.data.datasets[idx]) {
+            existing.data.datasets[idx].data = ds.data;
+            if (ds.backgroundColor) existing.data.datasets[idx].backgroundColor = ds.backgroundColor;
+            if (ds.borderColor) existing.data.datasets[idx].borderColor = ds.borderColor;
+          } else {
+            existing.data.datasets.push(ds);
+          }
+        });
+        applyChartPalette(existing);
+        existing.update("none");
+        return existing;
+      }
+      destroyChart(id);
+      const opts = Object.assign({}, options, {
+        animation: isReducedMotion() ? false : { duration: 350 }
+      });
+      APP.charts[id] = new Chart(canvasEl, { type, data: nextData, options: opts });
+      return APP.charts[id];
+    }
+
+    function updateActiveChartThemes() {
+      Object.values(APP.charts).forEach(chart => {
+        if (!chart) return;
+        applyChartPalette(chart);
+        chart.update("none");
+      });
+    }
+
+    /* ==================== SVG SPEEDOMETER GAUGE (0% - 150%) ==================== */
+    function renderSpeedometerSvg(achRatio, title) {
+      const rawRatio = Number(achRatio) || 0;
+      const pct = Math.max(0, Math.min(rawRatio * 100, 150));
+      const angleDeg = -90 + (pct / 150) * 180;
+      const rad = (angleDeg * Math.PI) / 180;
+      const cx = 110, cy = 102, r = 72, rNeedle = 58;
+      const nx = cx + rNeedle * Math.sin(rad);
+      const ny = cy - rNeedle * Math.cos(rad);
+      const dark = document.documentElement.classList.contains("dark");
+      const needleColor = dark ? "#F8FAFC" : "#0F172A";
+      const tickColor = dark ? "#CBD5E1" : "#475569";
+
+      let valColor = dark ? "#F87171" : "#DC2626";
+      if (rawRatio >= 0.95) valColor = dark ? "#34D399" : "#059669";
+      else if (rawRatio >= 0.80) valColor = dark ? "#FBBF24" : "#D97706";
+
+      function arcPath(startPct, endPct) {
+        const a1 = ((-90 + (startPct / 150) * 180) * Math.PI) / 180;
+        const a2 = ((-90 + (endPct / 150) * 180) * Math.PI) / 180;
+        const x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+        const x2 = cx + r * Math.sin(a2), y2 = cy - r * Math.cos(a2);
+        return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+
+      const ticks = [0, 30, 60, 90, 120, 150].map(v => {
+        const a = ((-90 + (v / 150) * 180) * Math.PI) / 180;
+        const tx = cx + 88 * Math.sin(a);
+        const ty = cy - 88 * Math.cos(a) + 3;
+        return `<text aria-hidden="true" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="8.5" font-weight="600" fill="${tickColor}" text-anchor="middle">${v}</text>`;
+      }).join("");
+
+      const dispPct = (rawRatio * 100).toFixed(1).replace(".", ",") + "%";
+      const ariaLabel = escHtml(`${title || "Proyeksi"}: pencapaian ${dispPct}`);
+      return `
+        <svg viewBox="0 0 220 130" role="img" aria-label="${ariaLabel}" class="w-48 h-28 mx-auto block select-none">
+          <path d="${arcPath(0, 80)}" fill="none" stroke="#EF4444" stroke-width="13" stroke-linecap="butt" opacity="0.90" />
+          <path d="${arcPath(80, 95)}" fill="none" stroke="#F59E0B" stroke-width="13" stroke-linecap="butt" opacity="0.95" />
+          <path d="${arcPath(95, 150)}" fill="none" stroke="#10B981" stroke-width="13" stroke-linecap="butt" opacity="0.90" />
+          ${ticks}
+          <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${needleColor}" stroke-width="3" stroke-linecap="round" />
+          <circle cx="${cx}" cy="${cy}" r="5.5" fill="${valColor}" />
+          <text x="${cx}" y="123" font-size="14" font-weight="700" text-anchor="middle" fill="${valColor}">${dispPct}</text>
+        </svg>
+      `;
+    }
+
+    /* ==================== RENDERERS ==================== */
+    function renderAll() {
+      const d = APP.data;
+      const reviewDate = d.meta?.reviewDate || "06-Des-2026";
+      const hdrDate = document.getElementById("hdr-review-date");
+      const hdrDateMob = document.getElementById("hdr-review-date-mobile");
+      const bannerDate = document.getElementById("ho-banner-date");
+      if (hdrDate) hdrDate.textContent = reviewDate;
+      if (hdrDateMob) hdrDateMob.textContent = reviewDate;
+      if (bannerDate) bannerDate.textContent = reviewDate;
+
+      const sheetHref = sanitizeSheetUrl(d.meta?.spreadsheetUrl);
+      const sidebarLink = document.getElementById("sidebar-sheet-link");
+      const alertLink = document.getElementById("alert-sheet-link");
+      if (sidebarLink) sidebarLink.href = sheetHref;
+      if (alertLink) alertLink.href = sheetHref;
+
+      const alertEl = document.getElementById("zero-actual-alert");
+      const mtd = d.ho?.mtd || {};
+      if ((Number(mtd.obWasteAct) || 0) === 0 && (Number(mtd.coalAct) || 0) === 0) {
+        document.getElementById("alert-period").textContent = reviewDate;
+        alertEl.classList.remove("hidden");
+      } else {
+        alertEl.classList.add("hidden");
+      }
+
+      if (APP.currentTab === "ho") renderHo();
+      if (APP.currentTab === "stc") renderStc();
+      if (APP.currentTab === "dpr") renderDpr();
+      if (APP.currentTab === "report") renderProdReport();
+      if (APP.currentTab === "ytd") renderYtd();
+      if (APP.currentTab === "wag") renderWag();
+      if (APP.currentTab === "hourly") renderHourly();
+    }
+
+    function build5KpiCardsHtml(s) {
+      const kpiBlock = (label, plan, act, ach, unit, dec = 2) => {
+        const t = achTone(ach);
+        const barW = Math.min(100, Math.max(0, (Number(ach) || 0) * 100));
+        return `
+          <div class="py-2 border-b border-slate-100 dark:border-slate-800 last:border-b-0">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+              <span>${escHtml(label)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[0.6875rem] font-mono ${t.badge}">${fmtPct(ach)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
+              <div>
+                <div class="text-[0.6875rem] font-sans font-semibold text-slate-600 dark:text-slate-400">PLAN</div>
+                <div class="font-bold text-slate-900 dark:text-slate-100">${fmtNum(plan, dec)} <span class="text-[0.6875rem] font-sans font-normal text-slate-600 dark:text-slate-400">${escHtml(unit)}</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[0.6875rem] font-sans font-semibold text-slate-600 dark:text-slate-400">ACTUAL</div>
+                <div class="font-bold text-blue-700 dark:text-blue-400">${fmtNum(act, dec)} <span class="text-[0.6875rem] font-sans font-normal text-slate-600 dark:text-slate-400">${escHtml(unit)}</span></div>
+              </div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mt-1.5 overflow-hidden">
+              <div class="h-full ${t.bar} rounded-full" style="width:${barW}%"></div>
+            </div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="card-surface p-3.5">
+          <div class="bg-blue-700 dark:bg-blue-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide mb-1.5">OB Hard &amp; OB Mud</div>
+          <div>
+            ${kpiBlock("OB HARD", s.obHardPlan, s.obHardAct, s.obHardAch, "BCM")}
+            ${kpiBlock("OB MUD", s.obMudPlan, s.obMudAct, s.obMudAch, "BCM")}
+          </div>
+        </div>
+        <div class="card-surface p-3.5">
+          <div class="bg-blue-700 dark:bg-blue-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide mb-1.5">OB Waste &amp; Coal</div>
+          <div>
+            ${kpiBlock("OB WASTE", s.obWastePlan, s.obWasteAct, s.obWasteAch, "BCM")}
+            ${kpiBlock("COAL", s.coalPlan, s.coalAct, s.coalAch, "Ton")}
+          </div>
+        </div>
+        <div class="card-surface p-3.5">
+          <div class="bg-sky-700 dark:bg-sky-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide mb-1.5">Fuel Cons &amp; FR OB</div>
+          <div>
+            ${kpiBlock("FUEL CONS OB", s.fuelObPlan, s.fuelObAct, s.fuelObAch, "L")}
+            ${kpiBlock("FUEL RATIO OB", s.frObPlan, s.frObAct, s.frObAch, "L/Bcm")}
+          </div>
+        </div>
+        <div class="card-surface p-3.5">
+          <div class="bg-sky-700 dark:bg-sky-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide mb-1.5">Fuel Cons &amp; FR Coal</div>
+          <div>
+            ${kpiBlock("FUEL CONS COAL", s.fuelCoalPlan, s.fuelCoalAct, s.fuelCoalAch, "L")}
+            ${kpiBlock("FUEL RATIO COAL", s.frCoalPlan, s.frCoalAct, s.frCoalAch, "L/Ton")}
+          </div>
+        </div>
+        <div class="card-surface p-3.5">
+          <div class="bg-slate-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide mb-2">Rain, Slippery &amp; Distance</div>
+          <div class="text-xs space-y-1.5 font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Rain (Plan/Act)</span><span>${fmtNum(s.rainPlan)} / <strong>${fmtNum(s.rainAct)}</strong> h</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Slippery (P/A)</span><span>${fmtNum(s.slipPlan)} / <strong>${fmtNum(s.slipAct)}</strong> h</span></div>
+            <div class="flex justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800"><span class="font-sans text-slate-600 dark:text-slate-400">Rainfall</span><span><strong>${fmtNum(s.rainfall)}</strong> mm</span></div>
+            <div class="text-[0.6875rem] font-sans font-bold uppercase text-slate-600 dark:text-slate-400 pt-0.5">Distance (Meter)</div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">OB Hard</span><span>${fmtNum(s.obHardDist)} m</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">OB Mud</span><span>${fmtNum(s.obMudDist)} m</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">OB Waste (P/A)</span><span>${fmtInt(s.obWasteDistPlan)} / ${fmtInt(s.obWasteDistAct)} m</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Coal (P/A)</span><span>${fmtInt(s.coalDistPlan)} / ${fmtInt(s.coalDistAct)} m</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHo() {
+      const ho = APP.data.ho || {};
+      document.getElementById("ho-daily-cards").innerHTML = build5KpiCardsHtml(ho.daily || {});
+      document.getElementById("ho-mtd-cards").innerHTML = build5KpiCardsHtml(ho.mtd || {});
+
+      const ytd = ho.ytd || {};
+      document.getElementById("ho-ytd-strip").innerHTML = `
+        <span class="px-2.5 py-0.5 rounded bg-slate-900 text-white">YTD OB: ${fmtInt(ytd.obAct)} / ${fmtInt(ytd.obPlan)} Bcm (${fmtPct(ytd.obAch)})</span>
+        <span class="px-2.5 py-0.5 rounded bg-slate-900 text-white">YTD Coal: ${fmtInt(ytd.coalAct)} / ${fmtInt(ytd.coalPlan)} Ton (${fmtPct(ytd.coalAch)})</span>
+      `;
+
+      const proyHtml = (ho.proyeksi || []).map(p => `
+        <div class="card-surface p-4 flex flex-col justify-between gap-3">
+          <div class="bg-orange-700 dark:bg-orange-800 text-white px-3.5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-between gap-2">
+            <span>${escHtml(p.title)}</span>
+            <span class="px-2 py-0.5 rounded bg-black/30 font-mono text-[0.6875rem] whitespace-nowrap">Sisa ${fmtInt(p.remainDays)} Hari</span>
+          </div>
+          <div class="space-y-1.5 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Plan Monthly</span><span class="font-bold">${fmtInt(p.plan)} ${escHtml(p.unit)}</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Actual MTD</span><span class="font-bold text-blue-700 dark:text-blue-400">${fmtInt(p.actual)} ${escHtml(p.unit)}</span></div>
+            <div class="flex justify-between"><span class="font-sans text-slate-600 dark:text-slate-400">Avg / Day</span><span class="font-bold">${fmtInt(p.avgPerDay)} ${escHtml(p.unit)}</span></div>
+            <div class="flex justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800"><span class="font-sans font-bold text-slate-800 dark:text-slate-200">Proyeksi Monthly</span><span class="font-bold text-orange-700 dark:text-orange-300">${fmtInt(p.proyeksiMonthly)} ${escHtml(p.unit)}</span></div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+            ${renderSpeedometerSvg(p.achievement, p.title)}
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("ho-proyeksi-cards").innerHTML = proyHtml;
+
+      const series = ho.dailySeries || [];
+      const labels = series.map(x => x.date);
+      const cc = chartColors();
+
+      upsertChart("ho-ob", document.getElementById("chart-ho-ob"), "bar", () => ({
+        labels,
+        datasets: [
+          { label: "Plan OB (Bcm)", data: series.map(x => x.planOb), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Actual OB (Bcm)", data: series.map(x => x.actOb), backgroundColor: cc.actual, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: cc.text, font: { size: 10 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+        }
+      });
+
+      upsertChart("ho-coal", document.getElementById("chart-ho-coal"), "bar", () => ({
+        labels,
+        datasets: [
+          { label: "Plan Coal (Ton)", data: series.map(x => x.planCoal), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Actual Coal (Ton)", data: series.map(x => x.actCoal), backgroundColor: cc.actual, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: cc.text, font: { size: 10 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+        }
+      });
+    }
+
+    function renderStc() {
+      const stc = APP.data.stc || { dates: [], categories: [] };
+      document.getElementById("stc-week-badge").textContent = stc.weekLabel || "WEEK5";
+      const d = stc.dates || [];
+      document.getElementById("stc-range-badge").textContent = d.length ? `${d[0]} – ${d[d.length - 1]}` : "-";
+
+      const grid = document.getElementById("stc-charts-grid");
+      const keysSig = stc.categories.map(c => c.key).join("|");
+      if (grid.dataset.keys !== keysSig) {
+        grid.innerHTML = stc.categories.map(cat => {
+          const safeKey = escHtml(cat.key);
+          const safeTitle = escHtml(cat.title);
+          const safeUnit = escHtml(cat.unit);
+          return `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-4 card-surface p-4">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">MTD ${safeTitle} (${safeUnit})</h3>
+                  <span id="stc-ach-${safeKey}" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">Ach ${fmtPct(cat.mtdAch)}</span>
+                </div>
+                <div class="h-52 relative"><canvas id="chart-stc-mtd-${safeKey}" role="img" aria-label="Grafik MTD ${safeTitle}"></canvas></div>
+              </div>
+              <div class="lg:col-span-8 card-surface p-4">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Daily ${safeTitle} (${safeUnit})</h3>
+                  <span class="text-xs text-slate-600 dark:text-slate-400 font-mono">7 Hari Terakhir</span>
+                </div>
+                <div class="h-52 relative"><canvas id="chart-stc-daily-${safeKey}" role="img" aria-label="Grafik Harian 7 Hari Terakhir ${safeTitle}"></canvas></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        grid.dataset.keys = keysSig;
+      }
+
+      const cc = chartColors();
+      stc.categories.forEach(cat => {
+        const badgeEl = document.getElementById(`stc-ach-${cat.key}`);
+        if (badgeEl) badgeEl.textContent = `Ach ${fmtPct(cat.mtdAch)}`;
+
+        const mId = `stc-mtd-${cat.key}`;
+        upsertChart(mId, document.getElementById(`chart-${mId}`), "bar", () => ({
+          labels: ["MTD"],
+          datasets: [
+            { label: "Plan", data: [cat.mtdPlan], backgroundColor: cc.plan, borderRadius: 4, barPercentage: 0.55 },
+            { label: "Actual", data: [cat.mtdActual], backgroundColor: cc.actual, borderRadius: 4, barPercentage: 0.55 }
+          ]
+        }), {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "top", labels: { color: cc.text, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: cc.text }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+          }
+        });
+
+        const dId = `stc-daily-${cat.key}`;
+        upsertChart(dId, document.getElementById(`chart-${dId}`), "bar", () => ({
+          labels: d,
+          datasets: [
+            { label: "Plan", data: cat.dailyPlan, backgroundColor: cc.plan, borderRadius: 4 },
+            { label: "Actual", data: cat.dailyActual, backgroundColor: cc.actual, borderRadius: 4 }
+          ]
+        }), {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "top", labels: { color: cc.text, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: cc.text, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+          }
+        });
+      });
+
+      // Populate STC Table (exact 1:1 10 columns)
+      const hdrDates = document.querySelectorAll(".stc-d-hdr");
+      d.forEach((lbl, idx) => { if (hdrDates[idx]) hdrDates[idx].textContent = lbl; });
+
+      const tbody = document.getElementById("stc-table-body");
+      const rowsHtml = [];
+      stc.categories.forEach(cat => {
+        const dec = (cat.unit === "Hrs") ? 2 : 0;
+        const makeRow = (metric, arr, mtdVal, isPct = false) => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="px-3 py-2 font-sans font-bold text-slate-800 dark:text-slate-100">${escHtml(cat.title)} (${escHtml(cat.unit)})</td>
+            <td class="px-3 py-2 font-sans text-slate-600 dark:text-slate-400">${escHtml(metric)}</td>
+            ${arr.map(v => `<td class="px-3 py-2 text-right">${isPct ? fmtPct(v, 0) : fmtNum(v, dec)}</td>`).join("")}
+            <td class="px-3 py-2 text-right font-bold bg-amber-50/80 dark:bg-amber-950/30">${isPct ? fmtPct(mtdVal, 0) : fmtNum(mtdVal, dec)}</td>
+          </tr>
+        `;
+        rowsHtml.push(makeRow("Plan", cat.dailyPlan, cat.mtdPlan));
+        rowsHtml.push(makeRow("Actual", cat.dailyActual, cat.mtdActual));
+        rowsHtml.push(makeRow("Ach %", cat.dailyAch, cat.mtdAch, true));
+      });
+      tbody.innerHTML = rowsHtml.join("");
+    }
+
+    function renderDpr() {
+      const dpr = APP.data.dpr || {};
+      const sc = dpr.scurve || [];
+      const cc = chartColors();
+
+      upsertChart("dpr-scurve", document.getElementById("chart-dpr-scurve"), "line", () => ({
+        labels: sc.map(x => x.date),
+        datasets: [
+          { label: "Plan MTD OB (Bcm)", data: sc.map(x => x.planObMtd), borderColor: cc.obGreen, backgroundColor: cc.obGreen, tension: 0.25, yAxisID: "y" },
+          { label: "Actual MTD OB (Bcm)", data: sc.map(x => x.actObMtd), borderColor: cc.plan, backgroundColor: cc.plan, tension: 0.25, yAxisID: "y" },
+          { label: "Plan MTD Coal (Ton)", data: sc.map(x => x.planCoalMtd), borderColor: cc.coalGold, backgroundColor: cc.coalGold, borderDash: [5, 5], tension: 0.25, yAxisID: "y1" },
+          { label: "Actual MTD Coal (Ton)", data: sc.map(x => x.actCoalMtd), borderColor: cc.actual, backgroundColor: cc.actual, borderDash: [5, 5], tension: 0.25, yAxisID: "y1" }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "top", labels: { color: cc.text } } },
+        scales: {
+          x: { ticks: { color: cc.text }, grid: { display: false } },
+          y:  { type: "linear", position: "left", beginAtZero: true, ticks: { color: cc.text }, grid: { color: cc.grid }, title: { display: true, text: "OB (Bcm)", color: cc.text } },
+          y1: { type: "linear", position: "right", beginAtZero: true, ticks: { color: cc.text }, grid: { drawOnChartArea: false }, title: { display: true, text: "Coal (Ton)", color: cc.text } }
+        }
+      });
+
+      const m = dpr.materials || {};
+      const mRows = [
+        ["Soil", m.soil], ["Mud", m.mud], ["Clay", m.clay], ["Blast", m.blast], ["TOTAL", m.total]
+      ];
+      document.getElementById("dpr-material-body").innerHTML = mRows.map(([name, obj]) => `
+        <tr class="${name === "TOTAL" ? "font-bold bg-slate-50 dark:bg-slate-800/60" : ""}">
+          <td class="px-3 py-2 font-sans">${escHtml(name)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(obj?.daily)}</td>
+          <td class="px-3 py-2 text-right font-bold text-blue-700 dark:text-blue-400">${fmtInt(obj?.mtd)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("dpr-disposal-body").innerHTML = (dpr.disposal || []).map(g => `
+        <tr>
+          <td class="px-3 py-2 font-sans">${escHtml(g.name)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(g.daily)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(g.mtd)}</td>
+        </tr>
+      `).join("");
+
+      const rp = dpr.rainPit || {};
+      const rh = dpr.rainHaul || {};
+      const wRows = [
+        ["PIT Rain Daily (h)", rp.rainPlan, rp.rainAct],
+        ["PIT Rain MTD (h)", rp.mtdRainPlan, rp.mtdRainAct],
+        ["PIT Slippery Daily (h)", rp.slipPlan, rp.slipAct],
+        ["PIT Slippery MTD (h)", rp.mtdSlipPlan, rp.mtdSlipAct],
+        ["Hauling Rain MTD (h)", rh.mtdRainPlan, rh.mtdRainAct],
+        ["Hauling Slippery MTD (h)", rh.mtdSlipPlan, rh.mtdSlipAct],
+        ["Rainfall Daily / MTD (mm)", rp.rainfallDaily, rp.rainfallMtd]
+      ];
+      document.getElementById("dpr-weather-body").innerHTML = wRows.map(([lbl, a, b]) => `
+        <tr>
+          <td class="px-3 py-2 font-sans">${escHtml(lbl)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(a)}</td>
+          <td class="px-3 py-2 text-right font-bold">${fmtNum(b)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderProdReport() {
+      const q = (document.getElementById("rep-search")?.value || "").trim().toLowerCase();
+      const rows = (APP.data.prodReport || []).filter(r => !q || String(r.date || "").toLowerCase().includes(q));
+      const tbody = document.getElementById("prod-report-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="13" class="px-4 py-6 text-center font-sans text-slate-600 dark:text-slate-400">Tidak ada baris yang cocok dengan pencarian tanggal.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const rowBg = r.isSummary ? "bg-amber-50 dark:bg-amber-950/40 font-bold" : "bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/40";
+        const stickyBg = r.isSummary ? "bg-amber-50 dark:bg-amber-950" : "bg-white dark:bg-slate-900";
+        return `
+          <tr class="${rowBg}">
+            <td class="sticky left-0 ${stickyBg} px-3 py-2 font-sans font-bold">${escHtml(r.date)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.obPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.obAct)}</td>
+            <td class="px-3 py-2 text-right">${fmtPct(r.obAch)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.mudPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.hardPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.coalPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.coalAct)}</td>
+            <td class="px-3 py-2 text-right">${fmtPct(r.coalAch)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.srPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.rainAct)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.distObPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.distCoalPlan)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportProdReportCsv() {
+      const q = (document.getElementById("rep-search")?.value || "").trim().toLowerCase();
+      const allRows = APP.data.prodReport || [];
+      const rows = q ? allRows.filter(r => String(r.date || "").toLowerCase().includes(q)) : allRows;
+      const header = ["Tanggal","OB Plan","OB Act","OB Ach%","Mud Plan","Hard Plan","Coal Plan","Coal Act","Coal Ach%","SR Plan","Rain Act","Dist OB Plan","Dist Coal Plan"];
+      const csv = [header.map(csvCell).join(",")].concat(rows.map(r => [
+        r.date, r.obPlan, r.obAct, ((Number(r.obAch) || 0) * 100).toFixed(2) + "%",
+        r.mudPlan, r.hardPlan, r.coalPlan, r.coalAct, ((Number(r.coalAch) || 0) * 100).toFixed(2) + "%",
+        r.srPlan, r.rainAct, r.distObPlan, r.distCoalPlan
+      ].map(csvCell).join(","))).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KBM_STC_Prod_Report_${APP.data.meta?.reviewDate || "export"}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function cleanMonthLabel(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      if (s.includes("GMT") || /^\w{3}\s+\w{3}\s+\d{2}\s+\d{4}/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+          return `${months[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
+        }
+      }
+      return s;
+    }
+
+    function renderYtd() {
+      const ytd = APP.data.ytd || { obMonths: [], coalMonths: [] };
+      const obMonths = ytd.obMonths.map(x => ({ ...x, month: cleanMonthLabel(x.month) }));
+      const coalMonths = ytd.coalMonths.map(x => ({ ...x, month: cleanMonthLabel(x.month) }));
+      const obChartRows = obMonths.filter(x => !x.isTotal);
+      const coalChartRows = coalMonths.filter(x => !x.isTotal);
+      const cc = chartColors();
+
+      upsertChart("ytd-ob", document.getElementById("chart-ytd-ob"), "bar", () => ({
+        labels: obChartRows.map(x => x.month),
+        datasets: [
+          { label: "RKAB", data: obChartRows.map(x => x.rkab), backgroundColor: cc.rkab, borderRadius: 4 },
+          { label: "Yearly KBM", data: obChartRows.map(x => x.yearlyKbm), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Joint Survey", data: obChartRows.map(x => x.jointSurvey), backgroundColor: cc.obGreen, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text } } },
+        scales: { x: { ticks: { color: cc.text }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: cc.text }, grid: { color: cc.grid } } }
+      });
+
+      upsertChart("ytd-coal", document.getElementById("chart-ytd-coal"), "bar", () => ({
+        labels: coalChartRows.map(x => x.month),
+        datasets: [
+          { label: "RKAB", data: coalChartRows.map(x => x.rkab), backgroundColor: cc.rkab, borderRadius: 4 },
+          { label: "Yearly KBM", data: coalChartRows.map(x => x.yearlyKbm), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Coal Mining", data: coalChartRows.map(x => x.coalMining), backgroundColor: cc.actual, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text } } },
+        scales: { x: { ticks: { color: cc.text }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: cc.text }, grid: { color: cc.grid } } }
+      });
+
+      document.getElementById("ytd-ob-body").innerHTML = obMonths.map(r => `
+        <tr class="${r.isTotal ? "bg-amber-50 dark:bg-amber-950/30 font-bold" : ""}">
+          <td class="px-3 py-2 font-sans font-bold">${escHtml(r.month)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.rkab)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.yearlyKbm)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.monthlyPlan)}</td>
+          <td class="px-3 py-2 text-right font-bold text-emerald-700 dark:text-emerald-400">${fmtInt(r.jointSurvey)}</td>
+          <td class="px-3 py-2 text-right">${fmtPct(r.achPct)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.remainRkab)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(r.distPlan)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("ytd-coal-body").innerHTML = coalMonths.map(r => `
+        <tr class="${r.isTotal ? "bg-amber-50 dark:bg-amber-950/30 font-bold" : ""}">
+          <td class="px-3 py-2 font-sans font-bold">${escHtml(r.month)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.rkab)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.yearlyKbm)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.monthlyPlan)}</td>
+          <td class="px-3 py-2 text-right font-bold text-orange-700 dark:text-orange-400">${fmtInt(r.pitToPort)}</td>
+          <td class="px-3 py-2 text-right">${fmtInt(r.coalMining)}</td>
+          <td class="px-3 py-2 text-right">${fmtPct(r.achRkab)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(r.srPlan)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function selectWagTab(key) {
+      APP.currentWagTab = key;
+      document.querySelectorAll(".wag-tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-wag") === key;
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.className = active
+          ? "wag-tab-btn min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-700 text-white"
+          : "wag-tab-btn min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100";
+      });
+      renderWag();
+    }
+
+    function renderWag() {
+      const wag = APP.data.wag || {};
+      document.getElementById("wag-preview").textContent = wag[APP.currentWagTab] || "(Belum ada teks laporan)";
+    }
+
+    function renderHourly() {
+      // Live sync mengganti APP.data sepenuhnya; kalau server (Code.gs) belum
+      // mengirim kunci hourly, pakai snapshot seed agar halaman tetap terisi.
+      const h = APP.data.hourly || DEFAULT_SEED_DATA.hourly || {};
+      const rows = h.rows || [];
+      const sub = document.getElementById("hourly-subtitle");
+      if (sub) sub.textContent = `${h.date || ""} \u00b7 ${h.shift || ""} \u00b7 Sumber: ${h.source || ""}`;
+      const noteEl = document.getElementById("hourly-note");
+      if (noteEl && h.note) noteEl.textContent = h.note;
+      const tbody = document.getElementById("hourly-report-body");
+      const achCell = (plan, act) => {
+        if (!(Number(plan) > 0)) return `<span class="text-slate-400">-</span>`;
+        return fmtPct((Number(act) || 0) / Number(plan));
+      };
+      const sum = (key) => rows.reduce((a, r) => a + (Number(r[key]) || 0), 0);
+      const tObPlan = sum("obPlan"), tObAct = sum("obAct"), tCoalPlan = sum("coalPlan"), tCoalAct = sum("coalAct");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center font-sans text-slate-600 dark:text-slate-400">Belum ada data hourly.</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => `
+          <tr class="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="sticky left-0 bg-white dark:bg-slate-900 px-3 py-2 font-sans font-bold">${escHtml(r.hour)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.obPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.obAct)}</td>
+            <td class="px-3 py-2 text-right">${achCell(r.obPlan, r.obAct)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.coalPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(r.coalAct)}</td>
+            <td class="px-3 py-2 text-right">${achCell(r.coalPlan, r.coalAct)}</td>
+          </tr>
+        `).join("") + `
+          <tr class="bg-amber-50 dark:bg-amber-950/40 font-bold">
+            <td class="sticky left-0 bg-amber-50 dark:bg-amber-950 px-3 py-2 font-sans">TOTAL (${escHtml(h.shift || "")})</td>
+            <td class="px-3 py-2 text-right">${fmtNum(tObPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(tObAct)}</td>
+            <td class="px-3 py-2 text-right">${achCell(tObPlan, tObAct)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(tCoalPlan)}</td>
+            <td class="px-3 py-2 text-right">${fmtNum(tCoalAct)}</td>
+            <td class="px-3 py-2 text-right">${achCell(tCoalPlan, tCoalAct)}</td>
+          </tr>
+        `;
+      }
+      const s = h.summary || {};
+      const sumEl = document.getElementById("hourly-summary");
+      if (sumEl) {
+        const card = (label, val, unit) => `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
+            <div class="text-slate-500 dark:text-slate-400 font-sans font-semibold">${label}</div>
+            <div class="mt-1 text-base font-bold text-slate-900 dark:text-white font-mono tabular-nums">${fmtNum(val)} <span class="text-xs font-sans font-semibold text-slate-500 dark:text-slate-400">${unit}</span></div>
+          </div>`;
+        sumEl.innerHTML =
+          card("Production / Shift \u2014 OB", s.prodShiftOb, "Bcm") +
+          card("Production / Shift \u2014 Coal", s.prodShiftCoal, "Ton") +
+          card("Prod / Hour \u2014 OB", s.prodHourOb, "Bcm/jam") +
+          card("Prod / Hour \u2014 Coal", s.prodHourCoal, "Ton/jam") +
+          card("Distance Plan", s.distPlan, "m");
+      }
+    }
+
+    function exportHourlyCsv() {
+      const h = APP.data.hourly || DEFAULT_SEED_DATA.hourly || {};
+      const rows = h.rows || [];
+      const header = ["Jam","OB Plan (Bcm)","OB Actual (Bcm)","OB Ach%","Coal Plan (Ton)","Coal Actual (Ton)","Coal Ach%"];
+      const pct = (plan, act) => (Number(plan) > 0 ? (((Number(act) || 0) / Number(plan)) * 100).toFixed(2) + "%" : "");
+      const csv = [header.map(csvCell).join(",")].concat(rows.map(r => [
+        r.hour, r.obPlan, r.obAct, pct(r.obPlan, r.obAct),
+        r.coalPlan, r.coalAct, pct(r.coalPlan, r.coalAct)
+      ].map(csvCell).join(","))).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KBM_STC_Hourly_Report_${(h.date || "export").replace(/\s+/g, "_")}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function copyWagText() {
+      const txt = document.getElementById("wag-preview").textContent || "";
+      const lbl = document.getElementById("btn-copy-wag-txt");
+      let copied = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(txt);
+          copied = true;
+        } catch (e) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch (e) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (copied) {
+        if (lbl) {
+          lbl.textContent = "Tersalin!";
+          setTimeout(() => { lbl.textContent = "Copy Laporan WhatsApp"; }, 1800);
+        }
+        showToast("Laporan WhatsApp berhasil disalin.", "success");
+      } else {
+        showToast("Gagal menyalin otomatis. Pilih teks di kotak preview lalu tekan Ctrl+C.", "warn");
+      }
+    }
+
+    /* ==================== NAVIGATION, THEME & MODAL ==================== */
+    const TAB_TITLES = {
+      ho: "Dashboard HO (Executive Summary & Proyeksi)",
+      stc: "Dashboard STC (12 Grafik Produksi & Cuaca)",
+      dpr: "Daily Production Report & S-Curve",
+      report: "Production Report Table",
+      ytd: "Year To Date (YTD) Performance",
+      wag: "WhatsApp Group (WAG) Ready Report",
+      hourly: "Hourly Report (OB & Coal per Jam)"
+    };
+
+    const TAB_CHART_PREFIXES = {
+      ho: "ho-",
+      stc: "stc-",
+      dpr: "dpr-",
+      ytd: "ytd-"
+    };
+
+    function navigateTo(tab) {
+      APP.currentTab = tab;
+      destroyChartsNotMatching(TAB_CHART_PREFIXES[tab] || "__none__");
+
+      document.querySelectorAll(".spa-page").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`page-${tab}`)?.classList.remove("hidden");
+      document.getElementById("page-title").textContent = TAB_TITLES[tab] || "Dashboard";
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.getAttribute("data-nav") === tab;
+        if (active) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+        btn.className = active
+          ? "nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-bold bg-blue-700 text-white shadow-sm text-left"
+          : "nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors text-left";
+      });
+
+      if (window.innerWidth < 1024) {
+        document.getElementById("sidebar").classList.add("-translate-x-full");
+        document.getElementById("sidebar-backdrop").classList.add("hidden");
+        const menuBtn = document.getElementById("btn-menu-toggle");
+        if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
+      }
+      renderAll();
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebar-backdrop");
+      const menuBtn = document.getElementById("btn-menu-toggle");
+      sb.classList.toggle("-translate-x-full");
+      bd.classList.toggle("hidden");
+      const isOpen = !sb.classList.contains("-translate-x-full");
+      if (menuBtn) menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      const html = document.documentElement;
+      html.classList.toggle("dark", isDark);
+      html.classList.toggle("light", !isDark);
+
+      const sunIcon = document.getElementById("theme-icon-sun");
+      const moonIcon = document.getElementById("theme-icon-moon");
+      const label = document.getElementById("theme-label");
+      const knobs = document.querySelectorAll(".theme-switch-knob");
+      const pills = document.querySelectorAll(".theme-switch-pill");
+      const switches = document.querySelectorAll('[role="switch"]');
+
+      if (sunIcon) sunIcon.classList.toggle("hidden", isDark);
+      if (moonIcon) moonIcon.classList.toggle("hidden", !isDark);
+      if (label) label.textContent = isDark ? "Dark" : "Light";
+
+      switches.forEach(sw => sw.setAttribute("aria-checked", isDark ? "true" : "false"));
+      knobs.forEach(k => {
+        k.classList.toggle("translate-x-[18px]", isDark);
+        k.classList.toggle("translate-x-0.5", !isDark);
+      });
+      pills.forEach(p => {
+        p.classList.toggle("bg-blue-600", isDark);
+        p.classList.toggle("bg-slate-600", !isDark && p.closest("#sidebar") !== null);
+        p.classList.toggle("bg-slate-300", !isDark && p.closest("#sidebar") === null);
+      });
+    }
+
+    function toggleTheme() {
+      APP.settings.theme = APP.settings.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("KBM_STC_THEME", APP.settings.theme); } catch (e) {}
+      applyTheme(APP.settings.theme);
+      updateActiveChartThemes();
+      if (APP.currentTab === "ho") {
+        // Re-render speedometer needle & ticks for theme contrast without destroying charts
+        renderHo();
+      }
+    }
+
+    function togglePresentationMode() {
+      APP.isPresentationMode = !APP.isPresentationMode;
+      const sb = document.getElementById("sidebar");
+      const mw = document.getElementById("main-wrapper");
+      const expIcon = document.getElementById("pres-icon-expand");
+      const cmpIcon = document.getElementById("pres-icon-compress");
+      const lbl = document.getElementById("pres-label");
+      if (APP.isPresentationMode) {
+        sb.classList.add("lg:-translate-x-full");
+        mw.classList.remove("lg:ml-64");
+        if (expIcon) expIcon.classList.add("hidden");
+        if (cmpIcon) cmpIcon.classList.remove("hidden");
+        if (lbl) lbl.textContent = "Normal View";
+      } else {
+        sb.classList.remove("lg:-translate-x-full");
+        mw.classList.add("lg:ml-64");
+        if (expIcon) expIcon.classList.remove("hidden");
+        if (cmpIcon) cmpIcon.classList.add("hidden");
+        if (lbl) lbl.textContent = "Full View";
+      }
+      setTimeout(() => Object.values(APP.charts).forEach(c => c && c.resize && c.resize()), 220);
+    }
+
+    function handleModalKeydown(e) {
+      const m = document.getElementById("modal-settings");
+      if (!m || m.classList.contains("hidden")) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSettingsModal();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = Array.from(m.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    function openSettingsModal() {
+      APP.lastFocusedEl = document.activeElement;
+      document.getElementById("setting-gas-url-input").value = APP.settings.gasUrl || "";
+      document.getElementById("setting-sync-interval").value = String(APP.settings.autoSyncInterval ?? 30);
+      document.getElementById("setting-sync-focus").checked = !!APP.settings.syncOnFocus;
+      document.getElementById("gas-test-result-box").classList.add("hidden");
+      const m = document.getElementById("modal-settings");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      document.addEventListener("keydown", handleModalKeydown);
+      setTimeout(() => document.getElementById("setting-gas-url-input")?.focus(), 20);
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById("modal-settings");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      document.removeEventListener("keydown", handleModalKeydown);
+      if (APP.lastFocusedEl && typeof APP.lastFocusedEl.focus === "function") {
+        APP.lastFocusedEl.focus();
+      }
+      APP.lastFocusedEl = null;
+    }
+
+    function setPingResultBox(box, cls, titleText, detailText) {
+      box.className = cls;
+      box.textContent = "";
+      if (titleText) {
+        const strong = document.createElement("strong");
+        strong.textContent = titleText;
+        box.appendChild(strong);
+      }
+      if (detailText) {
+        box.appendChild(document.createTextNode((titleText ? " " : "") + detailText));
+      }
+      box.classList.remove("hidden");
+    }
+
+    async function testGasConnection() {
+      const url = (document.getElementById("setting-gas-url-input").value || "").trim();
+      const box = document.getElementById("gas-test-result-box");
+      if (!url) {
+        setPingResultBox(
+          box,
+          "p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200",
+          "Perhatian:",
+          "Masukkan URL Web App GAS (/exec) terlebih dahulu."
+        );
+        return;
+      }
+      const t0 = Date.now();
+      setPingResultBox(
+        box,
+        "p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
+        "",
+        "Menguji koneksi ke Google Apps Script..."
+      );
+      try {
+        const res = await fetch(url, { method: "POST", body: JSON.stringify({ action: "ping", data: {} }), redirect: "follow" });
+        const json = await res.json();
+        const ms = Date.now() - t0;
+        if (json && json.success) {
+          setPingResultBox(
+            box,
+            "p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200",
+            "Terhubung!",
+            `(${ms} ms) • ${json.message || "OK"}`
+          );
+        } else {
+          throw new Error(json?.message || "Respons tidak valid");
+        }
+      } catch (err) {
+        setPingResultBox(
+          box,
+          "p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-200",
+          "Gagal Terhubung:",
+          err?.message || "Tidak dapat menjangkau endpoint GAS."
+        );
+      }
+    }
+
+    function saveGasSettings() {
+      APP.settings.gasUrl = (document.getElementById("setting-gas-url-input").value || "").trim();
+      APP.settings.autoSyncInterval = Number(document.getElementById("setting-sync-interval").value || 0);
+      APP.settings.syncOnFocus = document.getElementById("setting-sync-focus").checked;
+      localStorage.setItem("KBM_STC_GAS_URL", APP.settings.gasUrl);
+      localStorage.setItem("KBM_STC_SYNC_INT", String(APP.settings.autoSyncInterval));
+      localStorage.setItem("KBM_STC_SYNC_FOCUS", String(APP.settings.syncOnFocus));
+      closeSettingsModal();
+      initAutoSync();
+      syncFromGoogleSheets(false);
+    }
+
+    /* ==================== INIT ==================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      applyTheme(APP.settings.theme);
+      try {
+        const cached = localStorage.getItem("KBM_STC_CACHED_DATA_V2");
+        if (cached) APP.data = JSON.parse(cached);
+      } catch (e) {}
+      navigateTo("ho");
+      initAutoSync();
+
+      const isNativeGas = typeof google !== "undefined" && google.script && google.script.run;
+      if (isNativeGas || APP.settings.gasUrl) {
+        syncFromGoogleSheets(true);
+      }
+    });
+  </script>
+</body>
+</html>

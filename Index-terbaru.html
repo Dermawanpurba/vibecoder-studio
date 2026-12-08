@@ -215,6 +215,10 @@
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span>Hourly Report</span>
       </button>
+      <button type="button" data-nav="tracker" onclick="navigateTo('tracker')" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors text-left">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span>Daily Tracker</span>
+      </button>
     </nav>
 
     <!-- Mode Toggle & Google Sheet Direct Input Link -->
@@ -693,6 +697,30 @@
             </table>
           </div>
           <div id="hourly-summary" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
+        </div>
+      <section id="page-tracker" class="spa-page hidden space-y-4">
+        <div class="card-surface p-4 space-y-4">
+          <div class="pb-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base lg:text-lg font-bold uppercase tracking-wide text-slate-900 dark:text-slate-100">Daily Tracker &mdash; Waste Removal &amp; Coal Production</h2>
+              <p id="tracker-subtitle" class="text-xs text-slate-600 dark:text-slate-400">-</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportTrackerCsv()" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+          <p id="tracker-note" class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">Data live dari tab 'Daily Tracker' (KBM STC).</p>
+          <div id="tracker-empty" class="hidden text-sm text-slate-600 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg px-3 py-4 text-center">Data Daily Tracker belum tersedia. Pastikan tab 'Daily Tracker' ada di Google Sheet dan Kode.gs sudah mengirim kunci dailyTracker.</div>
+          <div class="overflow-x-auto max-h-[70vh]">
+            <table class="w-full text-xs text-left">
+              <thead id="tracker-head" class="sticky top-0 z-10 bg-slate-900 text-white uppercase text-xs"></thead>
+              <tbody id="tracker-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+          <div id="tracker-summary" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
         </div>
       </section>
     </main>
@@ -1328,6 +1356,7 @@
       if (APP.currentTab === "ytd") renderYtd();
       if (APP.currentTab === "wag") renderWag();
       if (APP.currentTab === "hourly") renderHourly();
+      if (APP.currentTab === "tracker") renderDailyTracker();
     }
 
     function build5KpiCardsHtml(s) {
@@ -1859,6 +1888,91 @@
       });
     }
 
+    function renderDailyTracker() {
+      const t = APP.data.dailyTracker || {};
+      const units = t.units || [];
+      const rows = t.rows || [];
+      const sub = document.getElementById("tracker-subtitle");
+      if (sub) sub.textContent = (t.date || "") + " \u00b7 " + (t.shift || "") + " \u00b7 Sumber: " + (t.source || "");
+      const noteEl = document.getElementById("tracker-note");
+      if (noteEl && t.note) noteEl.textContent = t.note;
+      const emptyEl = document.getElementById("tracker-empty");
+      const headEl = document.getElementById("tracker-head");
+      const tbody = document.getElementById("tracker-body");
+      const hasData = units.length > 0 && rows.length > 0;
+      if (emptyEl) emptyEl.classList.toggle("hidden", hasData);
+      if (!hasData) {
+        if (headEl) headEl.innerHTML = "";
+        if (tbody) tbody.innerHTML = "";
+        const sumEl0 = document.getElementById("tracker-summary");
+        if (sumEl0) sumEl0.innerHTML = "";
+        return;
+      }
+      const fmtCell = (v) => {
+        if (v === "" || v === null || v === undefined) return '<span class="text-slate-400">-</span>';
+        if (typeof v === "number") return fmtNum(v);
+        return escHtml(String(v));
+      };
+      if (headEl) {
+        headEl.innerHTML = "<tr><th class=\"sticky left-0 z-20 bg-slate-900 px-3 py-2.5\">Jam</th>" +
+          units.map(u => `<th class="px-3 py-2.5 text-right">${escHtml(u.name)}<span class="block normal-case font-medium text-slate-400">${escHtml(u.status || "")}</span></th>`).join("") +
+          '<th class="px-3 py-2.5 text-right">Grand Total</th></tr>';
+      }
+      if (tbody) {
+        const hourRows = rows.map(r => {
+          return "<tr><td class=\"sticky left-0 z-10 bg-white dark:bg-slate-900 px-3 py-2 font-bold\">" + escHtml(r.hour) + "</td>" +
+            r.values.map(v => `<td class="px-3 py-2 text-right">${fmtCell(v)}</td>`).join("") +
+            `<td class="px-3 py-2 text-right font-bold">${fmtNum(r.total)}</td></tr>`;
+        }).join("");
+        const totalRow = "<tr class=\"bg-slate-100 dark:bg-slate-800 font-bold\"><td class=\"sticky left-0 z-10 bg-slate-100 dark:bg-slate-800 px-3 py-2\">Grand Total</td>" +
+          (t.totals || []).map(v => `<td class="px-3 py-2 text-right">${fmtNum(v)}</td>`).join("") +
+          `<td class="px-3 py-2 text-right">${fmtNum(t.grandTotal)}</td></tr>`;
+        const prodRow = "<tr><td class=\"sticky left-0 z-10 bg-white dark:bg-slate-900 px-3 py-2 font-bold\">Prod/Hrs</td>" +
+          (t.prodHrs || []).map(v => `<td class="px-3 py-2 text-right">${fmtCell(v)}</td>`).join("") +
+          '<td class="px-3 py-2 text-right">-</td></tr>';
+        const distRow = "<tr><td class=\"sticky left-0 z-10 bg-white dark:bg-slate-900 px-3 py-2 font-bold\">Distance (M)</td>" +
+          (t.distance || []).map(v => `<td class="px-3 py-2 text-right">${fmtCell(v)}</td>`).join("") +
+          '<td class="px-3 py-2 text-right">-</td></tr>';
+        tbody.innerHTML = hourRows + totalRow + prodRow + distRow;
+      }
+      const sumEl = document.getElementById("tracker-summary");
+      if (sumEl) {
+        const card = (label, val, unit) => `<div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2"><div class="text-slate-500 dark:text-slate-400">${label}</div><div class="text-base font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">${val} <span class="text-xs font-medium text-slate-500">${unit}</span></div></div>`;
+        const workHrs = rows.filter(r => (Number(r.total) || 0) > 0).length;
+        const avgPerHr = rows.length ? rows.reduce((a, r) => a + (Number(r.total) || 0), 0) / rows.length : 0;
+        sumEl.innerHTML =
+          card("Grand Total", fmtNum(t.grandTotal), "Bcm") +
+          card("Unit Aktif", units.length, "unit") +
+          card("Jam Kerja", workHrs, "jam") +
+          card("Rata-rata / Jam", fmtNum(avgPerHr), "Bcm");
+      }
+    }
+
+    function exportTrackerCsv() {
+      const t = APP.data.dailyTracker || {};
+      const units = t.units || [];
+      const rows = t.rows || [];
+      if (!units.length || !rows.length) { alert("Tidak ada data Daily Tracker untuk diekspor."); return; }
+      const lines = [];
+      lines.push(["Jam"].concat(units.map(u => u.name)).concat(["Grand Total"]).map(csvCell).join(","));
+      rows.forEach(r => {
+        lines.push([r.hour].concat(r.values).concat([r.total]).map(csvCell).join(","));
+      });
+      lines.push(["Grand Total"].concat(t.totals || []).concat([t.grandTotal]).map(csvCell).join(","));
+      lines.push(["Prod/Hrs"].concat(t.prodHrs || []).concat([""]).map(csvCell).join(","));
+      lines.push(["Distance (M)"].concat(t.distance || []).concat([""]).map(csvCell).join(","));
+      const csv = lines.join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KBM_STC_Daily_Tracker_${(t.date || "export").replace(/\s+/g, "_")}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     function exportHourlyCsv() {
       const h = APP.data.hourly || DEFAULT_SEED_DATA.hourly || {};
       const rows = h.rows || [];
@@ -1928,7 +2042,8 @@
       report: "Production Report Table",
       ytd: "Year To Date (YTD) Performance",
       wag: "WhatsApp Group (WAG) Ready Report",
-      hourly: "Hourly Report (OB & Coal per Jam)"
+      hourly: "Hourly Report (OB & Coal per Jam)",
+      tracker: "Daily Tracker (Produksi per Unit per Jam)"
     };
 
     const TAB_CHART_PREFIXES = {

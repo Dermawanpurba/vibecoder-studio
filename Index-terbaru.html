@@ -948,6 +948,39 @@
           { hour:"18 − 19", obPlan:1435.501688311688, obAct:0, coalPlan:92.17303030303027, coalAct:0 }
         ],
         summary: { prodShiftOb:15790.51857142857, prodShiftCoal:1013.903333333333, prodHourOb:1435.501688311688, prodHourCoal:92.17303030303027, distPlan:1833.5794197084679 }
+      },
+      dailyTracker: {
+        date: "1 Des 2026",
+        shift: "Shift 1",
+        source: "Tab 'Daily Tracker' (KBM STC) — data live belum tersedia",
+        note: "Tabel masih kosong — data live dari tab 'Daily Tracker' belum masuk. Isi akan tampil otomatis begitu Kode.gs mengirim kunci dailyTracker.",
+        units: [
+          { name: "ZE750-01", status: "PLAN", col: 2 },
+          { name: "ZE750-02", status: "PLAN", col: 3 },
+          { name: "ZE750-03", status: "PLAN", col: 4 },
+          { name: "ZE750-04", status: "PLAN", col: 5 },
+          { name: "ZE550-02", status: "PLAN", col: 6 },
+          { name: "ZE550-04", status: "PLAN", col: 7 },
+          { name: "ZE550-05", status: "SPARE", col: 8 }
+        ],
+        rows: [
+          { hour: "07 \u2212 08", values: ["","","","","","",""], total: 0 },
+          { hour: "08 \u2212 09", values: ["","","","","","",""], total: 0 },
+          { hour: "09 \u2212 10", values: ["","","","","","",""], total: 0 },
+          { hour: "10 \u2212 11", values: ["","","","","","",""], total: 0 },
+          { hour: "11 \u2212 12", values: ["","","","","","",""], total: 0 },
+          { hour: "12 \u2212 13", values: ["","","","","","",""], total: 0 },
+          { hour: "13 \u2212 14", values: ["","","","","","",""], total: 0 },
+          { hour: "14 \u2212 15", values: ["","","","","","",""], total: 0 },
+          { hour: "15 \u2212 16", values: ["","","","","","",""], total: 0 },
+          { hour: "16 \u2212 17", values: ["","","","","","",""], total: 0 },
+          { hour: "17 \u2212 18", values: ["","","","","","",""], total: 0 },
+          { hour: "18 \u2212 19", values: ["","","","","","",""], total: 0 }
+        ],
+        totals: [0,0,0,0,0,0,0],
+        grandTotal: 0,
+        prodHrs: ["","","","","","",""],
+        distance: ["","","","","","",""]
       }
     };
 
@@ -1889,7 +1922,7 @@
     }
 
     function renderDailyTracker() {
-      const t = APP.data.dailyTracker || {};
+      const t = APP.data.dailyTracker || DEFAULT_SEED_DATA.dailyTracker || {};
       const units = t.units || [];
       const rows = t.rows || [];
       const sub = document.getElementById("tracker-subtitle");

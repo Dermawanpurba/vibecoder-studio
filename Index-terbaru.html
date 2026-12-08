@@ -676,6 +676,22 @@
               <tbody id="hourly-report-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
             </table>
           </div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="card-surface p-4">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">Hourly OB Removal (BCM)</h3>
+                <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">Plan vs Actual per Jam</span>
+              </div>
+              <div class="h-72 relative"><canvas id="chart-hourly-ob" role="img" aria-label="Grafik OB Removal per Jam Plan vs Aktual"></canvas></div>
+            </div>
+            <div class="card-surface p-4">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">Hourly Coal Mining (Ton)</h3>
+                <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">Plan vs Actual per Jam</span>
+              </div>
+              <div class="h-72 relative"><canvas id="chart-hourly-coal" role="img" aria-label="Grafik Coal Mining per Jam Plan vs Aktual"></canvas></div>
+            </div>
+          </div>
           <div id="hourly-summary" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
         </div>
       </section>
@@ -1809,6 +1825,38 @@
           card("Prod / Hour \u2014 Coal", s.prodHourCoal, "Ton/jam") +
           card("Distance Plan", s.distPlan, "m");
       }
+
+      const cc = chartColors();
+      const labels = rows.map(r => r.hour);
+      upsertChart("hourly-ob", document.getElementById("chart-hourly-ob"), "bar", () => ({
+        labels,
+        datasets: [
+          { label: "Plan OB (Bcm)", data: rows.map(r => Number(r.obPlan) || 0), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Actual OB (Bcm)", data: rows.map(r => Number(r.obAct) || 0), backgroundColor: cc.actual, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: cc.text, font: { size: 10 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+        }
+      });
+
+      upsertChart("hourly-coal", document.getElementById("chart-hourly-coal"), "bar", () => ({
+        labels,
+        datasets: [
+          { label: "Plan Coal (Ton)", data: rows.map(r => Number(r.coalPlan) || 0), backgroundColor: cc.plan, borderRadius: 4 },
+          { label: "Actual Coal (Ton)", data: rows.map(r => Number(r.coalAct) || 0), backgroundColor: cc.actual, borderRadius: 4 }
+        ]
+      }), {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: cc.text, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: cc.text, font: { size: 10 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+        }
+      });
     }
 
     function exportHourlyCsv() {
@@ -1887,7 +1935,8 @@
       ho: "ho-",
       stc: "stc-",
       dpr: "dpr-",
-      ytd: "ytd-"
+      ytd: "ytd-",
+      hourly: "hourly-"
     };
 
     function navigateTo(tab) {

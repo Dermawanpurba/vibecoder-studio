@@ -660,22 +660,6 @@
             </div>
           </div>
           <p id="hourly-note" class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">Data November dipakai sebagai contoh (data Desember belum tersedia). OB Actual masih 0 di semua jam; jam 12&minus;13 adalah jam istirahat (Plan 0).</p>
-          <div class="overflow-x-auto max-h-[70vh]">
-            <table class="w-full text-xs text-left">
-              <thead class="sticky top-0 z-10 bg-slate-900 text-white uppercase text-xs">
-                <tr>
-                  <th class="sticky left-0 z-20 bg-slate-900 px-3 py-2.5">Jam</th>
-                  <th class="px-3 py-2.5 text-right">OB Plan (Bcm)</th>
-                  <th class="px-3 py-2.5 text-right">OB Actual (Bcm)</th>
-                  <th class="px-3 py-2.5 text-right">OB Ach%</th>
-                  <th class="px-3 py-2.5 text-right">Coal Plan (Ton)</th>
-                  <th class="px-3 py-2.5 text-right">Coal Actual (Ton)</th>
-                  <th class="px-3 py-2.5 text-right">Coal Ach%</th>
-                </tr>
-              </thead>
-              <tbody id="hourly-report-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <div class="card-surface p-4">
               <div class="flex items-center justify-between gap-2 mb-3">
@@ -691,6 +675,22 @@
               </div>
               <div class="h-72 relative"><canvas id="chart-hourly-coal" role="img" aria-label="Grafik Coal Mining per Jam Plan vs Aktual"></canvas></div>
             </div>
+          </div>
+          <div class="overflow-x-auto max-h-[70vh]">
+            <table class="w-full text-xs text-left">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white uppercase text-xs">
+                <tr>
+                  <th class="sticky left-0 z-20 bg-slate-900 px-3 py-2.5">Jam</th>
+                  <th class="px-3 py-2.5 text-right">OB Plan (Bcm)</th>
+                  <th class="px-3 py-2.5 text-right">OB Actual (Bcm)</th>
+                  <th class="px-3 py-2.5 text-right">OB Ach%</th>
+                  <th class="px-3 py-2.5 text-right">Coal Plan (Ton)</th>
+                  <th class="px-3 py-2.5 text-right">Coal Actual (Ton)</th>
+                  <th class="px-3 py-2.5 text-right">Coal Ach%</th>
+                </tr>
+              </thead>
+              <tbody id="hourly-report-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums"></tbody>
+            </table>
           </div>
           <div id="hourly-summary" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
         </div>

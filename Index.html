@@ -1,3 +1,4 @@
+<!-- develop by : dermawan.prb@gmail.com | LinkedIn: https://www.linkedin.com/in/dermawan-purba-5b69241a9 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,12 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mining Operations &amp; Fuel Executive Dashboard</title>
 
-  
+  <!-- Google Fonts: Space Grotesk & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains&#43;Mono:wght@400;500;600;700&amp;family=Space&#43;Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -44,7 +45,7 @@
     };
   </script>
 
-  
+  <!-- Lucide Icons, Chart.js & SweetAlert2 -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -86,14 +87,14 @@
 </head>
 <body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
 
-  
+  <!-- GLOBAL LOADING OVERLAY -->
   <div id="globalLoader" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex flex-col items-center justify-center text-white">
     <div class="w-12 h-12 border-4 border-[#a3e635] border-t-transparent rounded-full animate-spin mb-3"></div>
     <p class="text-sm font-bold tracking-wider uppercase text-[#a3e635]">Sinkronisasi Data Google Sheets...</p>
     <p class="text-xs text-slate-300 mt-1">Mode Read-Only Control Center</p>
   </div>
 
-  
+  <!-- MODAL SETTINGS: GANTI NAMA PT & UPLOAD LOGO -->
   <div id="brandingModal" style="display: none;" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border-2 border-slate-400 rounded-sm shadow-2xl w-full max-w-md overflow-hidden">
       <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between border-b-2 border-[#a3e635]">
@@ -115,7 +116,7 @@
 
         <div>
           <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Subjudul / Site Operasional</label>
-          <input type="text" id="inputCompanySubtitle" placeholder="Contoh: OPERATION &amp; FUEL CONTROL CENTER"
+          <input type="text" id="inputCompanySubtitle" placeholder="Contoh: OPERATION & FUEL CONTROL CENTER"
             class="w-full px-3 py-2 text-xs border border-slate-400 rounded-xs bg-slate-50 focus:outline-none focus:border-[#65a30d]" />
         </div>
 
@@ -153,10 +154,10 @@
     </div>
   </div>
 
-  
+  <!-- DESKTOP LEFT SIDEBAR (SILVER & HIJAU STABILO ACCENT) -->
   <aside id="desktopSidebar" class="hidden md:flex md:flex-col justify-between bg-slate-800 text-slate-100 border-r-2 border-slate-400 w-64 sidebar-transition shrink-0 sticky top-0 h-screen z-30">
     <div>
-      
+      <!-- Brand Header -->
       <div class="h-16 px-3.5 flex items-center justify-between border-b border-slate-700 bg-slate-900/70">
         <div class="flex items-center gap-2.5 overflow-hidden">
           <div class="w-9 h-9 rounded-xs bg-slate-200 border border-[#a3e635] text-slate-950 flex items-center justify-center font-bold shrink-0 overflow-hidden">
@@ -173,13 +174,13 @@
         </button>
       </div>
 
-      
+      <!-- Read-Only Status Badge -->
       <div class="px-4 py-2 border-b border-slate-700 bg-slate-900/40 flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse shrink-0"></span>
         <span class="sidebar-label text-[11px] font-mono uppercase tracking-wider text-slate-300 truncate">View-Only • Silver Edition</span>
       </div>
 
-      
+      <!-- Navigation Links -->
       <nav class="p-3 space-y-1.5">
         <button onclick="switchTab('overview')" data-nav="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xs text-sm font-bold bg-[#a3e635] text-slate-950 transition">
           <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
@@ -211,7 +212,7 @@
       </nav>
     </div>
 
-    
+    <!-- Persistent Desktop Watermark -->
     <div class="p-3 border-t border-slate-700 bg-slate-900/50 text-center">
       <p class="text-[11px] leading-tight" style="color: #888;">
         develop by : dermawan.prb@gmail.com<br />
@@ -220,13 +221,13 @@
     </div>
   </aside>
 
-  
+  <!-- MAIN WORKSPACE -->
   <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-6">
 
-    
+    <!-- TOP SILVER METALLIC HEADER BAR -->
     <header class="silver-chrome border-b-2 border-slate-400 px-4 md:px-6 py-3 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 shadow-xs">
       <div class="flex items-center gap-3 min-w-0">
-        
+        <!-- Header Logo Box -->
         <div class="w-11 h-11 rounded-xs bg-white border-2 border-slate-400 flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
           <img id="headerLogoImg" src="" alt="Logo PT" style="display: none;" class="w-full h-full object-contain p-1" />
           <i id="headerLogoFallback" data-lucide="shield-check" class="w-6 h-6 text-slate-700"></i>
@@ -248,7 +249,7 @@
           <div id="lastSyncText" class="text-xs font-mono font-bold text-slate-950">-</div>
         </div>
 
-        <button onclick="openBrandingModal()" title="Ganti Nama PT &amp; Upload Logo" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xs bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold border border-slate-400 transition cursor-pointer">
+        <button onclick="openBrandingModal()" title="Ganti Nama PT & Upload Logo" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xs bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold border border-slate-400 transition cursor-pointer">
           <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#65a30d]"></i>
           <span class="hidden sm:inline">PT &amp; Logo</span>
         </button>
@@ -260,17 +261,17 @@
       </div>
     </header>
 
-    
+    <!-- CONTENT CONTAINER -->
     <main class="p-4 md:p-6 space-y-5 max-w-[1600px] w-full mx-auto">
 
-      
-      
-      
+      <!-- ============================================================== -->
+      <!-- VIEW 1: EXECUTIVE OVERVIEW                                     -->
+      <!-- ============================================================== -->
       <section id="view-overview" style="display: block;" class="space-y-5">
 
-        
+        <!-- KPI CARDS GRID (SILVER CARDS + HIJAU STABILO ACCENTS) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-          
+          <!-- KPI 1: OB Removal -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-[#84cc16] p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>OB Removal</span>
@@ -283,7 +284,7 @@
             </div>
           </div>
 
-          
+          <!-- KPI 2: Coal Getting -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-slate-700 p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>Coal Getting</span>
@@ -296,7 +297,7 @@
             </div>
           </div>
 
-          
+          <!-- KPI 3: Stripping Ratio -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-[#84cc16] p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>Stripping Ratio</span>
@@ -309,7 +310,7 @@
             </div>
           </div>
 
-          
+          <!-- KPI 4: Total Fuel & Cost -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-slate-700 p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>Total Fuel All</span>
@@ -322,7 +323,7 @@
             </div>
           </div>
 
-          
+          <!-- KPI 5: PA Digger & Work Hours -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-[#84cc16] p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>PA Digger (OB/Coal)</span>
@@ -334,7 +335,7 @@
             </div>
           </div>
 
-          
+          <!-- KPI 6: Dewatering & Rain -->
           <div class="silver-surface border border-slate-400 border-t-4 border-t-slate-700 p-3.5 rounded-xs shadow-xs">
             <div class="flex items-center justify-between text-xs font-bold text-slate-600 uppercase">
               <span>Pompa &amp; Rain Delay</span>
@@ -348,7 +349,7 @@
           </div>
         </div>
 
-        
+        <!-- EXECUTIVE HIGHLIGHT BANNER -->
         <div class="bg-slate-800 text-slate-100 border-2 border-slate-500 p-4 rounded-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div class="flex items-start gap-3">
             <div class="p-2 bg-[#a3e635]/20 border border-[#a3e635] rounded-xs text-[#a3e635] shrink-0 mt-0.5">
@@ -362,9 +363,9 @@
           <span class="text-[11px] font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-xs border border-slate-700 shrink-0">Sumber: Sheet 'Dashboard'</span>
         </div>
 
-        
+        <!-- DUAL TABLES: OPERATIONAL PERFORMANCE & FUEL BREAKDOWN -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          
+          <!-- Left Table: Kinerja Operasional -->
           <div class="xl:col-span-7 bg-white border border-slate-400 rounded-xs flex flex-col shadow-xs">
             <div class="px-4 py-3 bg-slate-800 text-white border-b-2 border-[#a3e635] flex items-center justify-between">
               <h3 class="text-xs font-bold uppercase tracking-wider">I. Rekapitulasi Kinerja Operasional (Plan vs Actual)</h3>
@@ -386,7 +387,7 @@
             </div>
           </div>
 
-          
+          <!-- Right Table: Distribusi Fuel -->
           <div class="xl:col-span-5 bg-white border border-slate-400 rounded-xs flex flex-col shadow-xs">
             <div class="px-4 py-3 bg-slate-800 text-white border-b-2 border-[#a3e635] flex items-center justify-between">
               <h3 class="text-xs font-bold uppercase tracking-wider">II. Distribusi Konsumsi Fuel &amp; Biaya</h3>
@@ -408,7 +409,7 @@
           </div>
         </div>
 
-        
+        <!-- CHARTS ROW -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-8 bg-white border border-slate-400 p-4 rounded-xs shadow-xs">
             <div class="flex items-center justify-between mb-3">
@@ -432,9 +433,9 @@
         </div>
       </section>
 
-      
-      
-      
+      <!-- ============================================================== -->
+      <!-- VIEW 2: PRODUKSI & TREN HARIAN                                 -->
+      <!-- ============================================================== -->
       <section id="view-production" style="display: none;" class="space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white border border-slate-400 p-4 rounded-xs shadow-xs">
@@ -471,9 +472,9 @@
         </div>
       </section>
 
-      
-      
-      
+      <!-- ============================================================== -->
+      <!-- VIEW 3: FUEL & BIAYA SOLAR                                     -->
+      <!-- ============================================================== -->
       <section id="view-fuel" style="display: none;" class="space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="silver-surface border border-slate-400 border-l-4 border-l-[#84cc16] p-4 rounded-xs">
@@ -510,6 +511,35 @@
         </div>
       </section>
 
+      <!-- ============================================================== -->
+      <!-- VIEW 4: ARMADA, POMPA & CUACA                                  -->
+      <!-- ============================================================== -->
+      <section id="view-fleet" style="display: none;" class="space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3" id="fleetCardsContainer"></div>
+
+        <div class="bg-white border border-slate-400 rounded-xs shadow-xs">
+          <div class="px-4 py-3 bg-slate-800 text-white border-b-2 border-[#a3e635]">
+            <h3 class="text-xs font-bold uppercase tracking-wider">Ringkasan Kesiapan Unit, Dewatering Pompa &amp; Hambatan Cuaca</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-200 border-b border-slate-300 text-slate-800 uppercase font-bold">
+                  <th class="py-2.5 px-3">Indikator Armada &amp; Lingkungan</th>
+                  <th class="py-2.5 px-3 text-right">Plan / Standar</th>
+                  <th class="py-2.5 px-3 text-right">Actual</th>
+                  <th class="py-2.5 px-3 text-right">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="tableFleetBody" class="divide-y divide-slate-200 font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- VIEW 5: FUEL RATIO (MTD)                                       -->
+      <!-- ============================================================== -->
       <section id="view-fuelratio" style="display: none;" class="space-y-5">
         <div class="bg-white border border-slate-400 rounded-xs shadow-xs">
           <div class="px-4 py-3 bg-slate-800 text-white border-b-2 border-[#a3e635] flex flex-wrap items-baseline justify-between gap-2">
@@ -633,35 +663,10 @@
       </section>
 
 
-      
-      
-      <section id="view-fleet" style="display: none;" class="space-y-5">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3" id="fleetCardsContainer"></div>
-
-        <div class="bg-white border border-slate-400 rounded-xs shadow-xs">
-          <div class="px-4 py-3 bg-slate-800 text-white border-b-2 border-[#a3e635]">
-            <h3 class="text-xs font-bold uppercase tracking-wider">Ringkasan Kesiapan Unit, Dewatering Pompa &amp; Hambatan Cuaca</h3>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-200 border-b border-slate-300 text-slate-800 uppercase font-bold">
-                  <th class="py-2.5 px-3">Indikator Armada &amp; Lingkungan</th>
-                  <th class="py-2.5 px-3 text-right">Plan / Standar</th>
-                  <th class="py-2.5 px-3 text-right">Actual</th>
-                  <th class="py-2.5 px-3 text-right">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody id="tableFleetBody" class="divide-y divide-slate-200 font-mono tabular-nums"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
     </main>
   </div>
 
-  
+  <!-- MOBILE PERSISTENT FOOTER + BOTTOM NAVIGATION -->
   <footer class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900 border-t-2 border-[#a3e635] text-slate-200">
     <div class="grid grid-cols-5 text-[10px] font-semibold">
       <button onclick="switchTab('overview')" data-nav="overview" class="nav-btn-mobile py-2 flex flex-col items-center gap-0.5 text-[#a3e635]">
@@ -694,9 +699,9 @@
   </footer>
 
   <script>
-    
-    
-    
+    // =========================================================================
+    // STATE, BRANDING & LOCAL CACHE CONFIG
+    // =========================================================================
     const CACHE_KEY = 'mining_exec_dashboard_v1';
     const BRANDING_KEY = 'mining_exec_branding_v1';
     const DEFAULT_BRANDING = {
@@ -710,9 +715,9 @@
     let charts = {};
     let tempUploadedLogo = '';
 
-    
-    
-    
+    // =========================================================================
+    // SMART GOOGLE DRIVE & LOGO PARSER + BRANDING MANAGER
+    // =========================================================================
     function parseSmartDriveLogo(url) {
       if (!url || typeof url !== 'string') return '';
       const trimmed = url.trim();
@@ -803,7 +808,7 @@
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
-          
+          // Compress logo max 240px so localStorage remains lightweight
           const canvas = document.createElement('canvas');
           const maxDim = 240;
           let w = img.width;
@@ -856,9 +861,9 @@
       Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Identitas PT dikembalikan ke default', showConfirmButton: false, timer: 2000 });
     }
 
-    
-    
-    
+    // =========================================================================
+    // REALISTIC MOCK DB FOR LOCAL PREVIEW (WHEN typeof google === 'undefined')
+    // =========================================================================
     const mockDB = {
       period: 'Nov-2026',
       lastUpdated: new Date().toLocaleString('id-ID'),
@@ -914,18 +919,18 @@
       })
     };
 
-    
-    
-    
+    // =========================================================================
+    // FORMATTERS
+    // =========================================================================
     const fmtNum = (val, dec = 0) => {
       const num = Number(val) || 0;
       return num.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     };
     const fmtRp = (val) => 'Rp ' + fmtNum(val, 0);
 
-    
-    
-    
+    // =========================================================================
+    // NAVIGATION & SIDEBAR CONTROLS (STRICT UI ISOLATION)
+    // =========================================================================
     function toggleSidebar() {
       const sb = document.getElementById('desktopSidebar');
       const icon = document.getElementById('sidebarToggleIcon');
@@ -968,9 +973,9 @@
       });
     }
 
-    
-    
-    
+    // =========================================================================
+    // DATA FETCHING (SINGLE SYNC + LOCAL CACHE + FAILURE HANDLER)
+    // =========================================================================
     function showLoader(show) {
       document.getElementById('globalLoader').style.display = show ? 'flex' : 'none';
     }
@@ -1024,15 +1029,15 @@
         .getDashboardSummary();
     }
 
-    
-    
-    
+    // =========================================================================
+    // RENDER ENGINE
+    // =========================================================================
 
     // Seed Fuel Ratio — MTD Desember 1-5 (angka TERVERIFIK, bukan data live).
     // Diganti otomatis begitu Kode.gs mengirim key fuelRatio.
     const DEFAULT_FUELRATIO_SEED = {
-      period: 'Tanggal 1 \u2013 5 Des 2026',
-      note: 'Data contoh MTD 1\u20135 Des 2026 (BBM 97.698 L, OB 143.841 Bcm, Coal 4.901 Ton). Data live menyusul dari Kode.gs.',
+      period: 'Tanggal 1 – 5 Des 2026',
+      note: 'Data contoh MTD 1–5 Des 2026 (BBM 97.698 L, OB 143.841 Bcm, Coal 4.901 Ton). Data live menyusul dari Kode.gs.',
       totalFuelFull: 97698,
       totalFuelAllocated: 83377.7,
       frAll: 0.662,
@@ -1076,7 +1081,7 @@
     };
 
     function frVal(v, dec) {
-      if (v === null || v === undefined || v === '') return '\u2014';
+      if (v === null || v === undefined || v === '') return '—';
       return fmtNum(v, dec);
     }
 
@@ -1090,8 +1095,8 @@
       document.getElementById('fr-total-fuel-sub').textContent = 'Teralokasi ' + fmtNum(d.totalFuelAllocated, 0) + ' L';
       const ob = (d.produksi || []).find(p => /Ready Loading OB/i.test(p.label));
       const coal = (d.produksi || []).find(p => /Coal Getting/i.test(p.label));
-      document.getElementById('fr-ob-value').textContent = ob ? fmtNum(ob.value, 0) + ' Bcm' : '\u2014';
-      document.getElementById('fr-coal-value').textContent = coal ? fmtNum(coal.value, 1) + ' Ton' : '\u2014';
+      document.getElementById('fr-ob-value').textContent = ob ? fmtNum(ob.value, 0) + ' Bcm' : '—';
+      document.getElementById('fr-coal-value').textContent = coal ? fmtNum(coal.value, 1) + ' Ton' : '—';
 
       document.getElementById('fr-prod-body').innerHTML = (d.produksi || []).map(p => `
         <tr class="hover:bg-slate-100">
@@ -1129,9 +1134,9 @@
         </tr>`).join('');
 
       document.getElementById('fr-ratio-body').innerHTML = (d.ratio || []).map(r => {
-        const planTxt = (r.plan === null || r.plan === undefined) ? '\u2014' : fmtNum(r.plan, 3).replace('.', ',');
-        const actTxt = (r.actual === null || r.actual === undefined) ? '\u2014' : fmtNum(r.actual, 3).replace('.', ',');
-        let status = '\u2014';
+        const planTxt = (r.plan === null || r.plan === undefined) ? '—' : fmtNum(r.plan, 3).replace('.', ',');
+        const actTxt = (r.actual === null || r.actual === undefined) ? '—' : fmtNum(r.actual, 3).replace('.', ',');
+        let status = '—';
         let cls = 'text-slate-600';
         if (r.plan !== null && r.plan !== undefined && r.actual !== null && r.actual !== undefined) {
           if (r.actual <= r.plan) { status = 'Di bawah target'; cls = 'text-[#4d7c0f] font-bold'; }

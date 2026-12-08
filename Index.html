@@ -647,7 +647,8 @@
               <thead>
                 <tr class="bg-slate-200 border-b border-slate-300 text-slate-800 uppercase font-bold">
                   <th class="py-2.5 px-3">Fuel Ratio</th>
-                  <th class="py-2.5 px-3">Satuan (Target)</th>
+                  <th class="py-2.5 px-3">Satuan</th>
+                  <th class="py-2.5 px-3 text-right">Plan</th>
                   <th class="py-2.5 px-3 text-right">Aktual</th>
                   <th class="py-2.5 px-3 text-right">Status</th>
                 </tr>
@@ -1146,7 +1147,8 @@
         return `
         <tr class="hover:bg-slate-100 ${isAll ? 'bg-slate-200 font-bold border-t-2 border-slate-400' : ''}">
           <td class="py-2 px-3 font-sans font-medium text-slate-800">${r.label}</td>
-          <td class="py-2 px-3 text-slate-600">${r.unit} (${planTxt})</td>
+          <td class="py-2 px-3 text-slate-600">${r.unit}</td>
+          <td class="py-2 px-3 text-right font-semibold text-slate-700">${planTxt}</td>
           <td class="py-2 px-3 text-right font-semibold text-slate-950">${actTxt}</td>
           <td class="py-2 px-3 text-right ${cls}">${status}</td>
         </tr>`;

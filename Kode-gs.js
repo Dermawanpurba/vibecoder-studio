@@ -170,7 +170,7 @@ function buildFuelRatioPayload_(ss, rawDash) {
     ratio: [
       { label: 'FR OB', unit: 'Liter/Bcm', plan: 0.54, actual: 0.488 },
       { label: 'FR Coal Getting', unit: 'Liter/Ton', plan: 0.13, actual: 0.62 },
-      { label: 'FR Coal Hauling (KBM & FJB & NAM)', unit: 'Liter/Ton', plan: 0.96, actual: null },
+      { label: 'FR Coal Hauling (KBM & FJB & NAM)', unit: 'Liter/Ton', plan: 0.96, actual: 0.152 },
       { label: 'FR Road Maintenance (Hauling)', unit: 'Liter/Ton', plan: 0.36, actual: 0.383 },
       { label: 'FR Drill And Blasting', unit: 'Liter/Bcm', plan: 0.016, actual: 0.015 },
       { label: 'FR Top Soil (Outpit)', unit: 'Liter/Bcm', plan: 0.398, actual: null },
@@ -248,11 +248,11 @@ function buildFuelRatioPayload_(ss, rawDash) {
     var totalFuelFull = 97698;
     var frOb = fOb > 0 ? fOb / obClean : null;
     var frCoalGet = fCoalGet > 0 ? fCoalGet / prod.coal : null;
-    // FR Coal Hauling: JANGAN dihitung dari PRODUCTION_DATA Coal Hauling (= Coal Loading).
-    // Penyebut FR Coal Hauling laporan November adalah tonase hauling KBM&FJB&NAM
-    // (14.220,97 ton), bukan total coal. Tonase itu belum terpisah di PRODUCTION_DATA,
-    // jadi kembalikan null sampai terverifikasi.
-    var frCoalHaul = null;
+    // FR Coal Hauling = Coal Hauling fuel / Coal Hauling ton (PRODUCTION_DATA, Pit to Jetty).
+    // Des 1-5: 745,7 L / 4.900,74 ton = 0,152. Catatan: laporan November memakai tonase
+    // hauling KBM&FJB&NAM saja (14.220,97 ton); Desember tidak ada pemisah rute, jadi
+    // dipakai total Coal Hauling. Bila ada pemisah rute, ganti penyebutnya.
+    var frCoalHaul = (fCoalHaul > 0 && prod.coalHaul > 0) ? fCoalHaul / prod.coalHaul : null;
     var frRoad = fRoad > 0 ? fRoad / prod.coal : null;
     var frDrill = (fDrill > 0 && prod.obBlast > 0) ? fDrill / prod.obBlast : null;
     var frTopSoil = null; // Top Soil MTD 0 Bcm -> tidak bisa dihitung
